@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1830" height="850" viewBox="0 0 1830 850" font-family="Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#334155" stroke-width="1.4"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 z" fill="#0F766E"/></marker></defs>
+<rect width="1830" height="850" fill="#FFFFFF"/>
+<rect x="20" y="18" width="430" height="56" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+<text x="235" y="42" text-anchor="middle" font-size="15" font-weight="bold" fill="#0F172A">Shape Shifter Math · Architecture</text>
+<text x="235" y="62" text-anchor="middle" font-size="11" fill="#475569">PromptWars x 7Blocks · 2026-12-10</text>
+<rect x="20" y="90" width="1030" height="740" rx="10" fill="#F3F6FA" stroke="#1E3A5F" stroke-width="2"/>
+<text x="36" y="112" font-size="11" fill="#1E3A5F">«group»</text>
+<text x="36" y="130" font-size="15" font-weight="bold" fill="#1E3A5F">Browser app</text>
+<text x="36" y="146" font-size="11" fill="#475569">Vite + TypeScript, Canvas 2D, no framework</text>
+<rect x="1130" y="90" width="360" height="540" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+<text x="1146" y="112" font-size="11" fill="#475569">«group»</text>
+<text x="1146" y="130" font-size="15" font-weight="bold" fill="#475569">Vercel</text>
+<text x="1146" y="146" font-size="11" fill="#475569">hosting and serverless function</text>
+<rect x="390" y="140" width="240" height="80" rx="4" fill="#1E3A5F" stroke="#0F2440" stroke-width="1.5"/>
+<rect x="612" y="146" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="609" y="149" width="6" height="3" fill="#FFFFFF"/><rect x="609" y="155" width="6" height="3" fill="#FFFFFF"/>
+<text x="510.0" y="156" text-anchor="middle" font-size="9.5" fill="#C7D6EA">«component»</text>
+<text x="510.0" y="172" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">main.ts</text>
+<text x="510.0" y="187" text-anchor="middle" font-size="10.5" fill="#C7D6EA">page setup · concept library</text>
+<text x="510.0" y="200" text-anchor="middle" font-size="10.5" fill="#C7D6EA">wires all modules · fetch /api/hint</text>
+<rect x="50" y="280" width="170" height="96" rx="4" fill="#1E3A5F" stroke="#0F2440" stroke-width="1.5"/>
+<rect x="202" y="286" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="199" y="289" width="6" height="3" fill="#FFFFFF"/><rect x="199" y="295" width="6" height="3" fill="#FFFFFF"/>
+<text x="135.0" y="296" text-anchor="middle" font-size="9.5" fill="#C7D6EA">«component»</text>
+<text x="135.0" y="312" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">sliders.ts</text>
+<text x="135.0" y="327" text-anchor="middle" font-size="10.5" fill="#C7D6EA">a, b, c, d sliders</text>
+<text x="135.0" y="340" text-anchor="middle" font-size="10.5" fill="#C7D6EA">exact number boxes</text>
+<text x="135.0" y="353" text-anchor="middle" font-size="10.5" fill="#C7D6EA">0.1 arrow nudge</text>
+<rect x="240" y="280" width="170" height="96" rx="4" fill="#1E3A5F" stroke="#0F2440" stroke-width="1.5"/>
+<rect x="392" y="286" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="389" y="289" width="6" height="3" fill="#FFFFFF"/><rect x="389" y="295" width="6" height="3" fill="#FFFFFF"/>
+<text x="325.0" y="296" text-anchor="middle" font-size="9.5" fill="#C7D6EA">«component»</text>
+<text x="325.0" y="312" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">quiz.ts</text>
+<text x="325.0" y="327" text-anchor="middle" font-size="10.5" fill="#C7D6EA">Sim 1: match the graph</text>
+<text x="325.0" y="340" text-anchor="middle" font-size="10.5" fill="#C7D6EA">score · progress</text>
+<text x="325.0" y="353" text-anchor="middle" font-size="10.5" fill="#C7D6EA">question navigation</text>
+<rect x="430" y="280" width="170" height="96" rx="4" fill="#1E3A5F" stroke="#0F2440" stroke-width="1.5"/>
+<rect x="582" y="286" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="579" y="289" width="6" height="3" fill="#FFFFFF"/><rect x="579" y="295" width="6" height="3" fill="#FFFFFF"/>
+<text x="515.0" y="296" text-anchor="middle" font-size="9.5" fill="#C7D6EA">«component»</text>
+<text x="515.0" y="312" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">slope.ts</text>
+<text x="515.0" y="327" text-anchor="middle" font-size="10.5" fill="#C7D6EA">Sim 2: slope of a curve</text>
+<text x="515.0" y="340" text-anchor="middle" font-size="10.5" fill="#C7D6EA">drag the point</text>
+<text x="515.0" y="353" text-anchor="middle" font-size="10.5" fill="#C7D6EA">tangent line</text>
+<rect x="620" y="280" width="170" height="96" rx="4" fill="#1E3A5F" stroke="#0F2440" stroke-width="1.5"/>
+<rect x="772" y="286" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="769" y="289" width="6" height="3" fill="#FFFFFF"/><rect x="769" y="295" width="6" height="3" fill="#FFFFFF"/>
+<text x="705.0" y="296" text-anchor="middle" font-size="9.5" fill="#C7D6EA">«component»</text>
+<text x="705.0" y="312" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">check.ts</text>
+<text x="705.0" y="327" text-anchor="middle" font-size="10.5" fill="#C7D6EA">knowledge checks</text>
+<text x="705.0" y="340" text-anchor="middle" font-size="10.5" fill="#C7D6EA">predict, reveal,</text>
+<text x="705.0" y="353" text-anchor="middle" font-size="10.5" fill="#C7D6EA">then Show me</text>
+<rect x="830" y="280" width="170" height="96" rx="4" fill="#1E3A5F" stroke="#0F2440" stroke-width="1.5"/>
+<rect x="982" y="286" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="979" y="289" width="6" height="3" fill="#FFFFFF"/><rect x="979" y="295" width="6" height="3" fill="#FFFFFF"/>
+<text x="915.0" y="296" text-anchor="middle" font-size="9.5" fill="#C7D6EA">«component»</text>
+<text x="915.0" y="312" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">theme.ts</text>
+<text x="915.0" y="327" text-anchor="middle" font-size="10.5" fill="#C7D6EA">light / dark theme</text>
+<text x="915.0" y="340" text-anchor="middle" font-size="10.5" fill="#C7D6EA">follows the device</text>
+<text x="915.0" y="353" text-anchor="middle" font-size="10.5" fill="#C7D6EA">until the student picks</text>
+<rect x="200" y="470" width="170" height="96" rx="4" fill="#D5F2EE" stroke="#0F766E" stroke-width="1.5"/>
+<rect x="352" y="476" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="349" y="479" width="6" height="3" fill="#0F172A"/><rect x="349" y="485" width="6" height="3" fill="#0F172A"/>
+<text x="285.0" y="486" text-anchor="middle" font-size="9.5" fill="#334155">«component»</text>
+<text x="285.0" y="502" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">maths.ts</text>
+<text x="285.0" y="517" text-anchor="middle" font-size="10.5" fill="#334155">pure maths: transform,</text>
+<text x="285.0" y="530" text-anchor="middle" font-size="10.5" fill="#334155">equation text, slope,</text>
+<text x="285.0" y="543" text-anchor="middle" font-size="10.5" fill="#334155">descriptions in words</text>
+<rect x="420" y="470" width="170" height="96" rx="4" fill="#D5F2EE" stroke="#0F766E" stroke-width="1.5"/>
+<rect x="572" y="476" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="569" y="479" width="6" height="3" fill="#0F172A"/><rect x="569" y="485" width="6" height="3" fill="#0F172A"/>
+<text x="505.0" y="486" text-anchor="middle" font-size="9.5" fill="#334155">«component»</text>
+<text x="505.0" y="502" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">graph.ts</text>
+<text x="505.0" y="517" text-anchor="middle" font-size="10.5" fill="#334155">Canvas 2D drawing</text>
+<text x="505.0" y="530" text-anchor="middle" font-size="10.5" fill="#334155">zoom and pan</text>
+<text x="505.0" y="543" text-anchor="middle" font-size="10.5" fill="#334155">sharp on phones</text>
+<rect x="830" y="470" width="170" height="96" rx="4" fill="#D5F2EE" stroke="#0F766E" stroke-width="1.5"/>
+<rect x="982" y="476" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="979" y="479" width="6" height="3" fill="#0F172A"/><rect x="979" y="485" width="6" height="3" fill="#0F172A"/>
+<text x="915.0" y="486" text-anchor="middle" font-size="9.5" fill="#334155">«component»</text>
+<text x="915.0" y="502" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">hints.ts</text>
+<text x="915.0" y="517" text-anchor="middle" font-size="10.5" fill="#334155">when to call the AI</text>
+<text x="915.0" y="530" text-anchor="middle" font-size="10.5" fill="#334155">reply cache · 3 s cooldown</text>
+<text x="915.0" y="543" text-anchor="middle" font-size="10.5" fill="#334155">auto hint after 2nd wrong</text>
+<rect x="60" y="650" width="250" height="90" rx="4" fill="#D5F2EE" stroke="#0F766E" stroke-width="1.5"/>
+<rect x="292" y="656" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="289" y="659" width="6" height="3" fill="#0F172A"/><rect x="289" y="665" width="6" height="3" fill="#0F172A"/>
+<text x="185.0" y="666" text-anchor="middle" font-size="9.5" fill="#334155">«component»</text>
+<text x="185.0" y="682" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">questions.ts</text>
+<text x="185.0" y="697" text-anchor="middle" font-size="10.5" fill="#334155">20 match targets, 12 checks per sim</text>
+<text x="185.0" y="710" text-anchor="middle" font-size="10.5" fill="#334155">random pick, sorted easy to hard</text>
+<path d="M600,660 A100.0,10 0 0 1 800,660 L800,750 A100.0,10 0 0 1 600,750 Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+<path d="M600,660 A100.0,10 0 0 0 800,660" fill="none" stroke="#475569" stroke-width="1.5"/>
+<text x="700.0" y="680" text-anchor="middle" font-size="9.5" fill="#334155">«data store»</text>
+<text x="700.0" y="696" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">localStorage</text>
+<text x="700.0" y="711" text-anchor="middle" font-size="10.5" fill="#334155">progress, scores,</text>
+<text x="700.0" y="724" text-anchor="middle" font-size="10.5" fill="#334155">picked sets, theme</text>
+<rect x="1150" y="160" width="150" height="100" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+<rect x="1282" y="166" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="1279" y="169" width="6" height="3" fill="#0F172A"/><rect x="1279" y="175" width="6" height="3" fill="#0F172A"/>
+<text x="1225.0" y="176" text-anchor="middle" font-size="9.5" fill="#334155">«component»</text>
+<text x="1225.0" y="192" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">Static files</text>
+<text x="1225.0" y="207" text-anchor="middle" font-size="10.5" fill="#334155">dist/ from Vite build</text>
+<text x="1225.0" y="220" text-anchor="middle" font-size="10.5" fill="#334155">served by Vercel CDN</text>
+<path d="M1320,170 A75.0,10 0 0 1 1470,170 L1470,260 A75.0,10 0 0 1 1320,260 Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+<path d="M1320,170 A75.0,10 0 0 0 1470,170" fill="none" stroke="#475569" stroke-width="1.5"/>
+<text x="1395.0" y="190" text-anchor="middle" font-size="9.5" fill="#334155">«data store»</text>
+<text x="1395.0" y="206" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">Env variable</text>
+<text x="1395.0" y="221" text-anchor="middle" font-size="10.5" fill="#334155">GEMINI_API_KEY</text>
+<text x="1395.0" y="234" text-anchor="middle" font-size="10.5" fill="#334155">server side only</text>
+<rect x="1150" y="440" width="320" height="160" rx="4" fill="#0F766E" stroke="#0B4F4A" stroke-width="1.5"/>
+<rect x="1452" y="446" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="1449" y="449" width="6" height="3" fill="#FFFFFF"/><rect x="1449" y="455" width="6" height="3" fill="#FFFFFF"/>
+<text x="1310.0" y="456" text-anchor="middle" font-size="9.5" fill="#CDEFEA">«component»</text>
+<text x="1310.0" y="472" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">api/hint.ts</text>
+<text x="1310.0" y="487" text-anchor="middle" font-size="10.5" fill="#CDEFEA">POST only · checks f, a, b, c, d, target</text>
+<text x="1310.0" y="500" text-anchor="middle" font-size="10.5" fill="#CDEFEA">body max 300 chars · wrongAnswers 0 to 20</text>
+<text x="1310.0" y="513" text-anchor="middle" font-size="10.5" fill="#CDEFEA">10 s timeout · leak guard on replies</text>
+<text x="1310.0" y="526" text-anchor="middle" font-size="10.5" fill="#CDEFEA">rule-based fallback hint if Gemini fails</text>
+<rect x="1150" y="710" width="320" height="100" rx="4" fill="#FDECC8" stroke="#92400E" stroke-width="1.5"/>
+<rect x="1452" y="716" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="1449" y="719" width="6" height="3" fill="#0F172A"/><rect x="1449" y="725" width="6" height="3" fill="#0F172A"/>
+<text x="1310.0" y="726" text-anchor="middle" font-size="9.5" fill="#5B3A0A">«component»</text>
+<text x="1310.0" y="742" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">Gemini API</text>
+<text x="1310.0" y="757" text-anchor="middle" font-size="10.5" fill="#5B3A0A">gemini-3.5-flash-lite via @google/genai</text>
+<text x="1310.0" y="770" text-anchor="middle" font-size="10.5" fill="#5B3A0A">Google, public internet</text>
+<polyline points="450,220 135,280" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="480,220 325,280" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="510,220 515,280" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="540,220 705,280" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="570,220 915,280" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="630,180 1025,180 1025,440 915,440 915,470" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="330,376 330,470" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="260,376 260,430 150,430 150,650" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="460,376 460,420 350,420 350,470" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="520,376 520,470" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="650,376 650,610 260,610 260,650" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="700,376 700,650" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<polyline points="395,376 395,705 600,705" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<polyline points="830,360 815,360 815,610 770,610 770,650" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<polyline points="1000,518 1076,518" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<rect x="996.0" y="499.0" width="84" height="15" fill="#FFFFFF"/><text x="1038.0" y="510.0" text-anchor="middle" font-size="10.5" fill="#0F766E">POST /api/hint</text>
+<polyline points="1104,518 1150,518" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<polyline points="1395,440 1395,270" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<text x="1401.0" y="359.0" font-size="10.5" fill="#0F766E">reads key</text>
+<polyline points="1310,600 1310,646" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<polyline points="1310,674 1310,710" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<polyline points="1150,210 1050,210" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<rect x="1058.0" y="191.0" width="84" height="15" fill="#FFFFFF"/><text x="1100.0" y="202.0" text-anchor="middle" font-size="10.5" fill="#0F766E">serves page</text>
+<circle cx="1090" cy="518" r="14" fill="#F59E0B" stroke="#92400E" stroke-width="1.5"/>
+<text x="1086" y="494" text-anchor="middle" font-size="12" font-weight="bold" fill="#0F172A">Hint API</text>
+<text x="1086" y="550" text-anchor="middle" font-size="10.5" fill="#475569"></text>
+<circle cx="1310" cy="660" r="14" fill="#F59E0B" stroke="#92400E" stroke-width="1.5"/>
+<text x="1332" y="664" font-size="12" font-weight="bold" fill="#0F172A">Gemini API</text>
+<rect x="1520" y="90" width="290" height="660" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+<text x="1665.0" y="120" text-anchor="middle" font-size="16" font-weight="bold" fill="#0F172A">Key to symbols</text>
+<rect x="1540" y="140" width="250" height="56" rx="4" fill="#1E3A5F" stroke="#0F2440" stroke-width="1.5"/>
+<rect x="1772" y="146" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="1769" y="149" width="6" height="3" fill="#FFFFFF"/><rect x="1769" y="155" width="6" height="3" fill="#FFFFFF"/>
+<text x="1665.0" y="156" text-anchor="middle" font-size="9.5" fill="#C7D6EA">«component»</text>
+<text x="1665.0" y="172" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">Front end / UI module</text>
+<rect x="1540" y="210" width="250" height="56" rx="4" fill="#D5F2EE" stroke="#0F766E" stroke-width="1.5"/>
+<rect x="1772" y="216" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="1769" y="219" width="6" height="3" fill="#0F172A"/><rect x="1769" y="225" width="6" height="3" fill="#0F172A"/>
+<text x="1665.0" y="226" text-anchor="middle" font-size="9.5" fill="#334155">«component»</text>
+<text x="1665.0" y="242" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">Pure logic module</text>
+<rect x="1540" y="280" width="250" height="56" rx="4" fill="#0F766E" stroke="#0B4F4A" stroke-width="1.5"/>
+<rect x="1772" y="286" width="12" height="15" fill="none" stroke="#FFFFFF" stroke-width="1.2"/><rect x="1769" y="289" width="6" height="3" fill="#FFFFFF"/><rect x="1769" y="295" width="6" height="3" fill="#FFFFFF"/>
+<text x="1665.0" y="296" text-anchor="middle" font-size="9.5" fill="#CDEFEA">«component»</text>
+<text x="1665.0" y="312" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">Serverless function</text>
+<rect x="1540" y="350" width="250" height="56" rx="4" fill="#FDECC8" stroke="#92400E" stroke-width="1.5"/>
+<rect x="1772" y="356" width="12" height="15" fill="none" stroke="#0F172A" stroke-width="1.2"/><rect x="1769" y="359" width="6" height="3" fill="#0F172A"/><rect x="1769" y="365" width="6" height="3" fill="#0F172A"/>
+<text x="1665.0" y="366" text-anchor="middle" font-size="9.5" fill="#5B3A0A">«component»</text>
+<text x="1665.0" y="382" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">External API</text>
+<path d="M1540,430 A125.0,10 0 0 1 1790,430 L1790,466 A125.0,10 0 0 1 1540,466 Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+<path d="M1540,430 A125.0,10 0 0 0 1790,430" fill="none" stroke="#475569" stroke-width="1.5"/>
+<text x="1665.0" y="450" text-anchor="middle" font-size="9.5" fill="#334155">«data store»</text>
+<text x="1665.0" y="466" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">Data store</text>
+<rect x="1540" y="490" width="250" height="50" rx="8" fill="#F3F6FA" stroke="#1E3A5F" stroke-width="2"/>
+<text x="1665.0" y="520" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E3A5F">Group (where it runs)</text>
+<circle cx="1560" cy="568" r="13" fill="#F59E0B" stroke="#92400E" stroke-width="1.5"/>
+<text x="1590" y="572" font-size="12" fill="#0F172A">Interface (provided)</text>
+<line x1="1542" y1="610" x2="1582" y2="610" stroke="#334155" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ad)"/>
+<text x="1590" y="614" font-size="12" fill="#0F172A">Dependency (uses / calls)</text>
+<line x1="1542" y1="650" x2="1582" y2="650" stroke="#0F766E" stroke-width="1.8" marker-end="url(#as)"/>
+<text x="1590" y="654" font-size="12" fill="#0F172A">Data connection (read / write)</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToxMTI5M2MzNy03OWZhLTQ1NzEtYmMyZS0zOGE3ZTk5ODVjYjgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDOObXfDAuLppNgio1bXDk8AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5YmZhMDcwMS1kZThlLTQzZjUtYTQ5Yi1lZTc3YjIxMTVlNDRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo+vtyi6NVFiC1at+sih3HaQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggTXtmurZ7sKSJr/wpFQODzkmVcK6q9J8DjXANfAiFwaWkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaA5pPvkzFWjfG4ihbjbgs/wAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIOmDyjGxQzIGnKYzhRlhyK+99VCtlu0Uv4zmwKVFGqlEZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GVFpZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjExMjkzYzM3LTc5ZmEtNDU3MS1iYzJlLTM4YTdlOTk4NWNiOC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjEzZWVmYTU1LTFjM2MtNDJmNi04YmZjLTY1MGVlZWNhZjg1ZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBNe2a6tnuwpImv/CkVA4POSZVwrqr0nwONcA18CIXBpaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg3rjJ9o6CcJrCAJQkzvUfMhKo05LAGgr1wmijkr8YajiiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg09ELbYbNx++mZBNoQjiG4LNxhh7c9AXyCoIqfHVzAuB0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIKG8HSSRZKFHHjCMK4OLrHUKhZKgg02tLSQtZ5YbCY+tIsRsAfxDxpIfu/3UhMd+hEvlHMPj/IZdDoUB9onzzY=</c2pa:manifest></metadata></svg>

@@ -12,7 +12,7 @@ The subject is Mathematics and the topic is Functions. The MVP asks for two or t
 
 | Brief requirement | Feature in Shape Shifter |
 |---|---|
-| Concept library organised by subject, topic and difficulty | The start screen lists Mathematics â€º Functions with a card for each simulation. Each card shows the topic, the difficulty (Beginner or Intermediate) and the saved knowledge check score. |
+| Concept library organised by subject, topic and difficulty | The start screen lists Mathematics › Functions with a card for each simulation. Each card shows the topic, the difficulty (Beginner or Intermediate) and the saved knowledge check score. |
 | Two or three focused simulations | Simulation 1, "Transform a function" (Beginner). Simulation 2, "Slope of a curve" (Intermediate). |
 | Interactive controls the student changes | Simulation 1 has a function picker and sliders for a, b, c and d, each with a number box for typing an exact value. Simulation 2 has a function picker and a slider and number box for x, and you can also drag the point on the graph. Both graphs can zoom, and the main graph can be panned with the mouse or the arrow keys. |
 | Live result shown visually | Both canvases redraw while you drag. Simulation 1 shows the live equation. Simulation 2 draws the tangent line and shows the slope number. |
@@ -35,36 +35,70 @@ Many high school students learn rules such as "minus c moves the graph right" by
 
 ## Approach and logic
 
-The student works with one formula, `y = aÂ·f(b(x âˆ’ c)) + d`. They pick `f` (xÂ², sin x or |x|) and move four sliders. The graph changes while they drag, so cause and effect are easy to see.
+The student works with one formula, `y = a·f(b(x − c)) + d`. They pick `f` (x², sin x or |x|) and move four sliders. The graph changes while they drag, so cause and effect are easy to see.
 
 The app has three ideas behind it.
 
-1. **Pure maths in `src/maths.ts`.** This file has no page code in it. It builds the transformed function, writes the equation as text (for example `y = 2(x âˆ’ 1)Â² + 3`) and describes the graph in words. Because it is pure, it is easy to test.
+1. **Pure maths in `src/maths.ts`.** This file has no page code in it. It builds the transformed function, writes the equation as text (for example `y = 2(x − 1)² + 3`) and describes the graph in words. Because it is pure, it is easy to test.
 2. **Canvas drawing in `src/graph.ts`.** I draw the grid, the axes and the curves by hand on an HTML canvas. The original `f` is a dashed grey line and the transformed graph is a bold purple line, so the student can compare the two.
 3. **A context-aware Gemini tutor in `api/hint.ts`.** When the student presses Hint, the server sends Gemini the chosen function, the current values of a, b, c and d, and a `wrongAnswers` count. Gemini then explains what those exact values do to the graph. After 2 wrong answers, the prompt asks Gemini to be more direct because the student is stuck.
 
 ## How it works
 
-```
-Browser                                     Vercel
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ sliders.ts   a, b, c, d       â”‚          â”‚ api/hint.ts                â”‚
-â”‚      â”‚ values                 â”‚  POST    â”‚  1. check method + input   â”‚
-â”‚      â–¼                        â”‚ â”€â”€â”€â”€â”€â”€â”€â–¶ â”‚     (and target, if sent)  â”‚
-â”‚ maths.ts     y = aÂ·f(...) + d â”‚ numbers  â”‚  2. ask Gemini (10 s max)  â”‚
-â”‚      â”‚                        â”‚  only    â”‚  3. if it fails, build a   â”‚
-â”‚      â–¼                        â”‚ â—€â”€â”€â”€â”€â”€â”€â”€ â”‚     hint from simple rules â”‚
-â”‚ graph.ts     draws on canvas  â”‚  {text,  â”‚                            â”‚
-â”‚ quiz.ts      5 target curves, â”‚  source} â”‚  GEMINI_API_KEY lives      â”‚
-â”‚              score, progress  â”‚          â”‚  only here                 â”‚
-â”‚ main.ts      wires it up      â”‚          â”‚                            â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+![Architecture diagram](docs/architecture.png)
+
+The full diagram with a key to symbols is in `docs/architecture.png`. The editable source is `docs/architecture.drawio` (open it at app.diagrams.net). GitHub also draws the same structure from this Mermaid code:
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser app (Vite + TypeScript, Canvas 2D)"]
+    main["main.ts<br/>page setup, concept library,<br/>wires all modules"]
+    subgraph UI["UI modules"]
+      sliders["sliders.ts<br/>a, b, c, d sliders + number boxes"]
+      quiz["quiz.ts<br/>Sim 1: match the graph"]
+      slope["slope.ts<br/>Sim 2: slope of a curve"]
+      check["check.ts<br/>knowledge checks"]
+      theme["theme.ts<br/>light / dark theme"]
+    end
+    subgraph Logic["Pure logic (unit tested)"]
+      maths["maths.ts<br/>transform, equation, slope"]
+      gfx["graph.ts<br/>Canvas drawing, zoom, pan"]
+      questions["questions.ts<br/>question banks, random pick"]
+      hints["hints.ts<br/>when to call AI, cache, cooldown"]
+    end
+    ls[("localStorage<br/>progress, scores, theme")]
+  end
+  subgraph Vercel["Vercel"]
+    api["api/hint.ts<br/>validate input, 10 s timeout,<br/>leak guard, fallback hint"]
+    env[("GEMINI_API_KEY<br/>env variable")]
+  end
+  gemini["Gemini API<br/>gemini-3.5-flash-lite"]
+
+  main -.-> sliders & quiz & slope & check & theme & hints
+  quiz -.-> maths & questions
+  slope -.-> maths & gfx
+  check -.-> questions
+  quiz & check & theme --> ls
+  hints -. "POST /api/hint" .-> api
+  api --> env
+  api -. "@google/genai" .-> gemini
+
+  classDef ui fill:#1E3A5F,stroke:#0F2440,color:#FFFFFF
+  classDef logic fill:#D5F2EE,stroke:#0F766E,color:#0F172A
+  classDef fn fill:#0F766E,stroke:#0B4F4A,color:#FFFFFF
+  classDef store fill:#E2E8F0,stroke:#475569,color:#0F172A
+  classDef ext fill:#FDECC8,stroke:#92400E,color:#0F172A
+  class main,sliders,quiz,slope,check,theme ui
+  class maths,gfx,questions,hints logic
+  class api fn
+  class ls,env store
+  class gemini ext
 ```
 
-- **Sliders (`src/sliders.ts`).** These build the four range inputs. The ranges are a from âˆ’3 to 3, b from 0.25 to 3, and c and d from âˆ’5 to 5. Dragging moves in steps of 0.05. Next to each slider is a number box, and a typed value is used exactly, with no step snapping (0.67 stays 0.67 and 1.2345 stays 1.2345). It is only kept inside the range and rounded to at most 4 decimals to remove float noise. The slider moves to its nearest position, but the graph, the equation, the description and the hint request all use the typed value. On Enter or when you leave the box, an out-of-range value is clamped (for example 9 becomes 3 for a) and the box shows the value really used.
+- **Sliders (`src/sliders.ts`).** These build the four range inputs. The ranges are a from −3 to 3, b from 0.25 to 3, and c and d from −5 to 5. Dragging moves in steps of 0.05. Next to each slider is a number box, and a typed value is used exactly, with no step snapping (0.67 stays 0.67 and 1.2345 stays 1.2345). It is only kept inside the range and rounded to at most 4 decimals to remove float noise. The slider moves to its nearest position, but the graph, the equation, the description and the hint request all use the typed value. On Enter or when you leave the box, an out-of-range value is clamped (for example 9 becomes 3 for a) and the box shows the value really used.
 - **Question bank (`src/questions.ts`).** This is a plain TypeScript file with 20 "match the graph" targets (each marked easy, medium or hard) and 12 knowledge-check questions per simulation. A new activity picks 5 targets at random, with no repeats, and sorts them from easy to hard. Each knowledge check picks 4 questions. The picked set is saved in localStorage, so a reload keeps the same questions. "Start over" and "Try new questions" pick a new set.
-- **Graph (`src/graph.ts`).** This maps maths coordinates (âˆ’10 to 10 on both axes) to canvas pixels. It works out one point for every pixel column and stays sharp on phone screens.
-- **Activity (`src/quiz.ts`).** This is a guided "match the graph" activity with 5 questions from the bank. Each question draws a target curve as an orange dashed line, and the student moves the sliders until their curve sits on it. When they press Check, the app compares the two curves at many points instead of comparing the slider values. This matters because different values can draw the same curve (for example 2Â·(0.5x)Â² is the same as 0.5xÂ²). A correct answer gives 3 points on the first try, 2 after one wrong answer and 1 after that. The app counts wrong answers for each question and saves progress and score in localStorage, so a student can close the page and continue later. The target is also described in words, so screen reader users can solve it too.
+- **Graph (`src/graph.ts`).** This maps maths coordinates to canvas pixels. The default view is −10 to 10 on both axes, and the student can zoom from −1 to 1 out to −100 to 100. It works out one point for every pixel column and stays sharp on phone screens.
+- **Activity (`src/quiz.ts`).** This is a guided "match the graph" activity with 5 questions from the bank. Each question draws a target curve as an orange dashed line, and the student moves the sliders until their curve sits on it. When they press Check, the app compares the two curves at many points instead of comparing the slider values. This matters because different values can draw the same curve (for example 2·(0.5x)² is the same as 0.5x²). A correct answer gives 3 points on the first try, 2 after one wrong answer and 1 after that. The app counts wrong answers for each question and saves progress and score in localStorage, so a student can close the page and continue later. The target is also described in words, so screen reader users can solve it too.
   - **Question navigation.** The student does not have to go in order. Previous and Next buttons move one question at a time and stop at question 1 and question 5. A row of 5 numbered buttons jumps straight to any question. A finished question turns green and shows a tick, so colour is not the only sign. The current question has a purple ring. Each numbered button has a screen reader label such as "Question 3, Flip it and lift it, done". At the ends, Previous and Next use `aria-disabled` instead of `disabled` because a disabled button would drop keyboard focus. Moving between questions keeps the score and the wrong answer counts, and the current question is saved too.
   - **Progress bar.** A bar at the top of the card fills up as questions are solved. It uses `role="progressbar"`, so a screen reader reads it as "2 of 5 questions done". A score badge sits next to the title.
   - **Feedback.** When the student presses Check, the card glows green for a right answer or red for a wrong one. The words "Correct!" or "Not yet." say the same thing, and the glow is turned off for people who ask for less motion.
@@ -89,7 +123,7 @@ Browser                                     Vercel
 ## Accessibility
 
 - Every slider has `aria-valuetext`, so a screen reader says "a equals minus 1.5" instead of a bare number.
-- After each change, an `aria-live` region describes the graph in words, for example "y = âˆ’1.5(x âˆ’ 1)Â² + 3. Highest point at (1, 3). Opens downward." It updates when the student lets go of a slider, not on every pixel of a drag, so the screen reader does not talk without stopping. The text is visible too because sighted students can also learn from it.
+- After each change, an `aria-live` region describes the graph in words, for example "y = −1.5(x − 1)² + 3. Highest point at (1, 3). Opens downward." It updates when the student lets go of a slider, not on every pixel of a drag, so the screen reader does not talk without stopping. The text is visible too because sighted students can also learn from it.
 - The canvas has `role="img"` and a label that points to this description.
 - The hint area is also an `aria-live` region, so new hints are read out.
 - Keyboard users see a clear 3px blue focus ring (`:focus-visible`).
@@ -101,17 +135,17 @@ Browser                                     Vercel
 npm test
 ```
 
-This runs 124 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
+This runs 125 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
 
-- `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of xÂ² at (1, 3). It also checks the equation text in 5 cases.
+- `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of x² at (1, 3). It also checks the equation text in 5 cases.
 - `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text. It also checks the target object, the target-aware fallback hints and the check that stops Gemini from giving away a target value.
 - `tests/quiz.test.ts` checks the answer checking in the activity. It also checks the points, the score and saving progress in localStorage, including that a reload keeps the picked set. Other tests cover the question navigation. They check jumping to a question, Previous and Next stopping at the first and last question, and the done or not done labels.
 - `tests/hints.test.ts` checks when the page calls the AI. It covers the cache, the 3 second cooldown and the automatic hint after the 2nd wrong answer. A fake server counts the calls and a fake clock moves time forward.
-- `tests/slope.test.ts` checks the slope maths for Simulation 2. The exact slopes of xÂ² and sin x are compared with slopes measured from the curve. |x| has no slope at its corner, the tangent line touches the curve with the same slope, and the explanation says up, down, flat or corner.
+- `tests/slope.test.ts` checks the slope maths for Simulation 2. The exact slopes of x² and sin x are compared with slopes measured from the curve. |x| has no slope at its corner, the tangent line touches the curve with the same slope, and the explanation says up, down, flat or corner.
 - `tests/check.test.ts` checks the knowledge check. Each bank has 12 questions, and every question has 4 different options and one valid answer. Nothing is revealed before a prediction, and every reveal explains why. Each pick has 4 different questions, scores count right answers only, the saved set reloads, and saving keeps the two simulations separate.
 - `tests/questions.test.ts` checks the bank of 20 targets. Every target can be reached with the sliders (0.05 steps, inside each range), none is already solved at the start, and no two draw the same curve. Picks never repeat a question and are sorted from easy to hard.
 - `tests/view.test.ts` checks the zoom and pan maths. Zooming keeps the point under the mouse still, it stops at the closest and farthest views, and the axis labels pick a sensible gap for each view.
-- `tests/clamp.test.ts` checks the number boxes next to the sliders. Typed values such as 0.67, 1.2345 and âˆ’2.718 are used exactly, with no step snapping. They are only clamped to the range and rounded to 4 decimals. The same exact values appear in the equation, the description and the maths, and text that is not a number is ignored.
+- `tests/clamp.test.ts` checks the number boxes next to the sliders. Typed values such as 0.67, 1.2345 and −2.718 are used exactly, with no step snapping. They are only clamped to the range and rounded to 4 decimals. The same exact values appear in the equation, the description and the maths, and text that is not a number is ignored.
 - `tests/theme.test.ts` checks the saved light or dark choice. A saved choice wins over the device setting, and a broken or blocked storage falls back to the device.
 
 None of the tests call Gemini, so they are fast and do not need a key.
@@ -129,8 +163,8 @@ None of the tests call Gemini, so they are fast and do not need a key.
 
 ## Assumptions
 
-- The audience is high school students who already know what xÂ², sin x and |x| look like.
-- The graph shows âˆ’10 to 10 on both axes. That is enough to see every shape the sliders can make.
+- The audience is high school students who already know what x², sin x and |x| look like.
+- The graph starts at −10 to 10 on both axes. That is enough to see every shape the sliders can make, and zoom is there for a closer or wider look.
 - b only goes from 0.25 to 3. A negative b would flip the graph sideways. I decided to leave that out to keep the first lesson simple.
 - Gemini can make mistakes. For this reason the system prompt tells it to use only the values it is given, to write at most 2 short sentences and to never give a final answer.
 
