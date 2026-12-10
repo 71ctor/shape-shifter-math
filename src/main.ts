@@ -7,11 +7,23 @@ import { createQuiz } from './quiz.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-  <h1>Shape Shifter</h1>
-  <p class="formula">y = a·f(b(x − c)) + d</p>
-  <div class="sim">
-    <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation."></canvas>
-    <div class="controls">
+  <header class="site-head">
+    <h1>Shape Shifter</h1>
+    <p class="tagline">Move four sliders and watch a graph stretch, flip and shift.</p>
+  </header>
+  <main class="layout">
+    <div class="graph-panel">
+      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation."></canvas>
+      <ul class="legend">
+        <li><span class="swatch swatch-mine" aria-hidden="true"></span>Your graph</li>
+        <li><span class="swatch swatch-start" aria-hidden="true"></span>Starting graph f(x)</li>
+        <li><span class="swatch swatch-target" aria-hidden="true"></span>Target in the activity</li>
+      </ul>
+    </div>
+    <section class="controls panel" aria-label="Graph controls">
+      <p class="formula">y = a·f(b(x − c)) + d</p>
+      <p id="equation" class="equation"></p>
+      <p id="description" class="description" aria-live="polite"></p>
       <label class="slider">
         <span>f(x)</span>
         <select id="fn">
@@ -21,14 +33,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         </select>
       </label>
       <div id="sliders"></div>
-      <p id="equation" class="equation"></p>
-      <p id="description" class="description" aria-live="polite"></p>
-      <button id="reset" type="button">Reset</button>
-      <button id="hint-btn" type="button">Hint</button>
+      <div class="actions">
+        <button id="reset" type="button">Reset</button>
+        <button id="hint-btn" type="button" class="primary">Hint</button>
+      </div>
       <p id="hint" class="hint" aria-live="polite"></p>
-    </div>
-  </div>
-  <section id="quiz" class="quiz" aria-labelledby="quiz-title"></section>
+    </section>
+    <section id="quiz" class="quiz" aria-labelledby="quiz-title"></section>
+  </main>
 `
 
 const canvas = document.querySelector<HTMLCanvasElement>('#graph')!

@@ -1,107 +1,293 @@
+/* Shape Shifter styles.
+   Look: a maths exercise book. Squared paper, navy ink, and the live equation
+   marked with a yellow highlighter. Panels are index cards with an ink outline.
+   Every colour pair used for text or controls was checked with the WCAG formula:
+   ink #1b2a4a on paper 13.5:1 and on white 14.2:1, ink on highlighter 11.4:1,
+   muted #475569 on paper 7.2:1 and on white 7.6:1, white on purple #7e22ce 7.0:1,
+   white on green #15803d 5.0:1, red #b91c1c 6.5:1, control borders #6b7280 4.8:1,
+   focus ring #2563eb 4.9:1 on paper and 5.2:1 on white. */
+
 :root {
-  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light dark;
+  /* Colours */
+  --paper: #f7f9fc;
+  --grid: #dce4f0; /* decoration only */
+  --ink: #1b2a4a;
+  --muted: #475569;
+  --card: #fff;
+  --line: #6b7280;
+  --purple: #7e22ce;
+  --highlighter: #fde68a;
+  --focus: #2563eb;
+
+  /* Fonts */
+  --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+
+  /* Spacing scale: every margin, padding and gap uses one of these. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Type scale (each step about 1.25 times the last) */
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-md: 1.25rem;
+  --t-xl: 2.4rem;
+  --t-2xl: 2.1rem; /* the live equation */
+
+  font: var(--t-base) / 1.5 var(--body);
+  color: var(--ink);
+  /* The design is light paper, so the page stays light in dark mode too.
+     That keeps every contrast ratio above true on every device. */
+  color-scheme: light;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  /* Squared paper: a 24px grid, like a maths exercise book. */
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 #app {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 16px;
+  padding: var(--s5) var(--s6);
 }
 
-h1 {
-  margin: 0 0 4px;
+p {
+  margin: 0;
 }
 
-.formula {
-  margin: 0 0 16px;
-  font-size: 1.2rem;
-}
+/* ---------- Header ---------- */
 
-/* Graph and controls side by side; stacked on narrow screens. */
-.sim {
+.site-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  align-items: baseline;
+  gap: var(--s1) var(--s5);
+  margin-bottom: var(--s5);
 }
+
+.site-head h1 {
+  margin: 0;
+  font: 800 var(--t-xl) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.tagline {
+  font-size: var(--t-md);
+  color: var(--muted);
+}
+
+/* ---------- Layout ----------
+   Phones: one column. Tablets: graph and controls side by side, activity below.
+   Wide screens: graph, controls and activity in one row. The graph column is
+   limited by the screen height, so nothing needs scrolling at 1920x1080. */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+@media (min-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .quiz {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, calc(100vh - 11rem)) 340px minmax(320px, 400px);
+  }
+  /* Header and columns share one centred width, so their left edges line up. */
+  .site-head,
+  .layout {
+    max-width: calc(100vh - 11rem + 340px + 400px + 2 * var(--s5));
+    margin-inline: auto;
+  }
+  .quiz {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Panels: index cards with an ink outline ---------- */
+
+.panel,
+#graph,
+.quiz-card {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.panel {
+  padding: var(--s5);
+}
+
+/* ---------- Graph ---------- */
 
 #graph {
-  flex: 1 1 360px;
-  max-width: 560px;
+  display: block;
+  width: 100%;
   aspect-ratio: 1; /* square, because x and y use the same range */
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  box-sizing: border-box;
 }
 
-.controls {
-  flex: 1 1 260px;
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+  color: var(--muted);
 }
 
-/* One row per control: label, input, value. */
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* Small line samples that match the colours drawn on the canvas. */
+.swatch {
+  width: 28px;
+  border-top: 3px solid #9333ea;
+}
+
+.swatch-start {
+  border-top: 2px dashed #6b7280;
+}
+
+.swatch-target {
+  border-top: 3px dashed #c2410c;
+}
+
+/* ---------- Controls ---------- */
+
+.formula {
+  font: 600 var(--t-base) / 1.4 var(--display);
+  color: var(--muted);
+}
+
+/* The live equation: the one big, bold thing on the page.
+   A thick yellow underline sits behind the lower half of the letters like a
+   highlighter mark. Underlines follow each line, so long equations wrap nicely. */
+.equation {
+  margin: var(--s2) 0 var(--s3);
+  min-height: 1.2em;
+  font: 800 var(--t-2xl) / 1.2 var(--display);
+  text-decoration: underline;
+  text-decoration-color: var(--highlighter);
+  text-decoration-thickness: 0.45em;
+  text-underline-offset: -0.3em;
+  text-decoration-skip-ink: none;
+}
+
+.description {
+  margin-bottom: var(--s4);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+/* One row per control: label on top, then the input and its value. */
 .slider {
   display: grid;
   grid-template-columns: 1fr 3rem;
-  gap: 4px 8px;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  margin-bottom: var(--s3);
 }
 
 .slider span {
   grid-column: 1 / -1;
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+
+.slider select {
+  grid-column: 1 / -1;
+}
+
+.slider input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--purple);
 }
 
 .slider output {
   text-align: right;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.equation {
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-
-button,
-select {
-  font: inherit;
-  padding: 4px 12px;
+.actions {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s4);
 }
 
 .hint {
   min-height: 3em; /* keep the layout still while the hint loads */
+  margin-top: var(--s3);
+  font-size: var(--t-sm);
 }
 
-/* Text description of the graph, also read out by screen readers. */
-.description {
-  margin-top: 0;
+/* ---------- Buttons and the dropdown ---------- */
+
+button,
+select {
+  font: inherit;
 }
 
-/* Clear keyboard focus ring. #2563eb has at least 3:1 contrast on both
-   the light and the dark page background. */
+.panel button,
+.quiz-card button,
+select {
+  min-height: 44px; /* easy to tap on a phone */
+  padding: 0 var(--s4);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.panel button,
+.quiz-card button {
+  cursor: pointer;
+}
+
+.panel button.primary,
+.quiz-card button.primary {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Clear keyboard focus ring on every control. */
 :focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* Guided activity: a game card under the graph.
-   The card keeps a light background in dark mode too, like the graph,
-   so the contrast numbers below hold everywhere (all checked with WCAG):
-   text #111827 17.7:1, muted #4b5563 7.6:1, white on purple #7e22ce 7.0:1,
-   white on green #15803d 5.0:1, red #b91c1c 6.5:1, borders #6b7280 4.8:1. */
-.quiz {
-  margin-top: 24px;
-}
+/* ---------- Activity card (built by quiz.ts) ---------- */
 
 .quiz-card {
   max-width: 720px;
-  padding: 20px;
-  border: 1px solid #6b7280;
-  border-radius: 16px;
-  background: #fff;
-  color: #111827;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  padding: var(--s5);
 }
 
 .quiz-head {
@@ -109,27 +295,27 @@ select {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--s2);
 }
 
 .quiz-head h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font: 800 var(--t-md) / 1.2 var(--display);
 }
 
 .quiz-score {
-  padding: 4px 12px;
+  padding: var(--s1) var(--s3);
   border-radius: 999px;
   background: #f3e8ff;
-  color: #581c87;
+  color: #581c87; /* 9.2:1 */
   font-weight: 700;
 }
 
 /* Progress bar: the outline keeps the empty part visible (3:1 or more). */
 .quiz-bar {
   height: 12px;
-  margin: 16px 0 12px;
-  border: 1px solid #6b7280;
+  margin: var(--s4) 0 var(--s3);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: #e5e7eb;
   overflow: hidden;
@@ -138,7 +324,7 @@ select {
 .quiz-bar-fill {
   height: 100%;
   width: 0;
-  background: #9333ea;
+  background: #9333ea; /* 4.4:1 against the empty part */
   transition: width 0.3s;
 }
 
@@ -146,20 +332,12 @@ select {
 .quiz-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.quiz-card button {
-  min-height: 44px; /* easy to tap on a phone */
-  border: 1px solid #6b7280;
-  border-radius: 10px;
-  background: #fff;
-  color: #111827;
-  cursor: pointer;
+  gap: var(--s2);
 }
 
 .quiz-card .quiz-step {
   min-width: 52px;
+  padding: 0 var(--s3);
   font-weight: 700;
 }
 
@@ -173,13 +351,6 @@ select {
   box-shadow: 0 0 0 3px #9333ea; /* ring on the current question */
 }
 
-.quiz-card button.primary {
-  border-color: #7e22ce;
-  background: #7e22ce;
-  color: #fff;
-  font-weight: 700;
-}
-
 /* Previous at question 1 and Next at question 5. They stay focusable. */
 .quiz-card button[aria-disabled='true'] {
   opacity: 0.45;
@@ -187,25 +358,25 @@ select {
 }
 
 .quiz-status {
-  margin: 16px 0 4px;
+  margin: var(--s4) 0 var(--s1);
   font-weight: 700;
 }
 
 .quiz-task {
-  margin: 0 0 16px;
-  color: #4b5563;
+  margin-bottom: var(--s4);
+  color: var(--muted);
 }
 
 .quiz-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s2);
 }
 
 .quiz-feedback {
   min-height: 1.5em;
-  margin: 12px 0 0;
-  font-weight: 600;
+  margin-top: var(--s3);
+  font-weight: 700;
 }
 
 .quiz-card.flash-right .quiz-feedback {
@@ -243,6 +414,20 @@ select {
     transition: none;
   }
 }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 480px) {
+  #app {
+    padding: var(--s4);
+  }
+  .panel,
+  .quiz-card {
+    padding: var(--s4);
+  }
+}
+
+/* ---------- Helpers ---------- */
 
 [hidden] {
   display: none !important;
