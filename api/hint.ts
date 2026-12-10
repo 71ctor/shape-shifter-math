@@ -5,7 +5,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { GoogleGenAI } from '@google/genai'
 
 // Paste the exact Flash model id from the AI Studio model picker here.
-const MODEL = 'PASTE_MODEL_ID'
+const MODEL = 'gemini-3.5-flash-lite'
 
 const TIMEOUT_MS = 5000 // give up on Gemini after 5 seconds
 const MAX_BODY_CHARS = 300 // the request is only a few numbers, so it is small
