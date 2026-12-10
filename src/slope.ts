@@ -42,7 +42,8 @@ export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
       <div class="slider">
         <label for="slope-x">x: where to measure the slope</label>
         <input id="slope-x" type="range" min="${X_MIN}" max="${X_MAX}" step="${X_STEP}" value="1">
-        <input id="slope-x-box" type="number" class="value-box" min="${X_MIN}" max="${X_MAX}" step="any"
+        <input id="slope-x-box" type="number" class="value-box" step="any"
+          aria-valuemin="${X_MIN}" aria-valuemax="${X_MAX}"
           aria-label="x value, from ${X_MIN} to ${X_MAX}">
       </div>
       <p class="tip">Tip: you can also drag on the graph to move the point.</p>

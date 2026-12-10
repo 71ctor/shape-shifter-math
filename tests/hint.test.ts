@@ -2,6 +2,7 @@
 // method check or the validation, or test the fallback text directly.
 import { describe, it, expect } from 'vitest'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { RANGES } from '../src/sliders.ts'
 import handler, { validate, fallbackHint, leaksAnswer, buildPrompt } from '../api/hint.ts'
 
 const good = { f: 'square', a: 2, b: 1, c: 1, d: 3, wrongAnswers: 0 }
@@ -44,10 +45,10 @@ describe('validate', () => {
   })
 
   it.each([
-    ['a too big', { a: 4 }],
+    ['a too big', { a: 11 }],
     ['b too small', { b: 0 }],
-    ['c too small', { c: -6 }],
-    ['d too big', { d: 5.5 }],
+    ['c too small', { c: -11 }],
+    ['d too big', { d: 10.5 }],
     ['a as text', { a: '2' }],
     ['b not a number', { b: NaN }],
     ['wrongAnswers not whole', { wrongAnswers: 1.5 }],
@@ -98,9 +99,9 @@ describe('validate with a target', () => {
     ['unknown f', { f: 'cube' }],
     ['built-in name as f', { f: 'toString' }],
     ['a different f from the current one', { f: 'sine' }],
-    ['a too big', { a: 4 }],
+    ['a too big', { a: 11 }],
     ['b too small', { b: 0 }],
-    ['c too small', { c: -6 }],
+    ['c too small', { c: -11 }],
     ['d as text', { d: '1' }],
     ['a not a number', { a: NaN }],
   ])('rejects a target with %s', (_name, change) => {
@@ -194,7 +195,7 @@ describe('exact typed values on the server', () => {
   })
 
   it('still rejects values outside the range', () => {
-    expect(validate({ ...good, a: 3.0001 })).toBeNull()
+    expect(validate({ ...good, a: 10.0001 })).toBeNull()
     expect(validate({ ...good, b: 0.2499 })).toBeNull()
   })
 })
@@ -205,5 +206,16 @@ describe('body length with exact values', () => {
     const body = { f: 'square', ...v, wrongAnswers: 20, target: { f: 'square', ...v } }
     expect(JSON.stringify(body).length).toBeLessThan(300)
     expect(validate(body)).toEqual(body)
+  })
+})
+
+describe('server ranges match the sliders', () => {
+  it('accepts the min and max of each slider, and rejects just outside them', () => {
+    for (const [key, { min, max }] of Object.entries(RANGES)) {
+      expect(validate({ ...good, [key]: min }), `${key} = ${min}`).not.toBeNull()
+      expect(validate({ ...good, [key]: max }), `${key} = ${max}`).not.toBeNull()
+      expect(validate({ ...good, [key]: min - 0.01 }), `${key} below min`).toBeNull()
+      expect(validate({ ...good, [key]: max + 0.01 }), `${key} above max`).toBeNull()
+    }
   })
 })

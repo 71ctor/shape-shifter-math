@@ -95,7 +95,7 @@ flowchart LR
   class gemini ext
 ```
 
-- **Sliders (`src/sliders.ts`).** These build the four range inputs. The ranges are a from −3 to 3, b from 0.25 to 3, and c and d from −5 to 5. Dragging moves in steps of 0.05. Next to each slider is a number box, and a typed value is used exactly, with no step snapping (0.67 stays 0.67 and 1.2345 stays 1.2345). It is only kept inside the range and rounded to at most 4 decimals to remove float noise. The slider moves to its nearest position, but the graph, the equation, the description and the hint request all use the typed value. On Enter or when you leave the box, an out-of-range value is clamped (for example 9 becomes 3 for a) and the box shows the value really used.
+- **Sliders (`src/sliders.ts`).** These build the four range inputs. The ranges are a from −10 to 10, b from 0.25 to 10, and c and d from −10 to 10. Dragging moves in steps of 0.05. Next to each slider is a number box, and a typed value is used exactly, with no step snapping (0.67 stays 0.67 and 1.2345 stays 1.2345). It is only kept inside the range and rounded to at most 4 decimals to remove float noise. The slider moves to its nearest position, but the graph, the equation, the description and the hint request all use the typed value. On Enter or when you leave the box, an out-of-range value is clamped (for example 9 becomes 3 for a) and the box shows the value really used.
 - **Question bank (`src/questions.ts`).** This is a plain TypeScript file with 20 "match the graph" targets (each marked easy, medium or hard) and 12 knowledge-check questions per simulation. A new activity picks 5 targets at random, with no repeats, and sorts them from easy to hard. Each knowledge check picks 4 questions. The picked set is saved in localStorage, so a reload keeps the same questions. "Start over" and "Try new questions" pick a new set.
 - **Graph (`src/graph.ts`).** This maps maths coordinates to canvas pixels. The default view is −10 to 10 on both axes, and the student can zoom from −1 to 1 out to −100 to 100. It works out one point for every pixel column and stays sharp on phone screens.
 - **Activity (`src/quiz.ts`).** This is a guided "match the graph" activity with 5 questions from the bank. Each question draws a target curve as an orange dashed line, and the student moves the sliders until their curve sits on it. When they press Check, the app compares the two curves at many points instead of comparing the slider values. This matters because different values can draw the same curve (for example 2·(0.5x)² is the same as 0.5x²). A correct answer gives 3 points on the first try, 2 after one wrong answer and 1 after that. The app counts wrong answers for each question and saves progress and score in localStorage, so a student can close the page and continue later. The target is also described in words, so screen reader users can solve it too.
@@ -135,7 +135,7 @@ flowchart LR
 npm test
 ```
 
-This runs 130 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
+This runs 131 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
 
 - `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of x² at (1, 3). It also checks the equation text in 5 cases.
 - `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text. It also checks the target object, the target-aware fallback hints and the check that stops Gemini from giving away a target value.
@@ -165,7 +165,7 @@ None of the tests call Gemini, so they are fast and do not need a key.
 
 - The audience is high school students who already know what x², sin x and |x| look like.
 - The graph starts at −10 to 10 on both axes. That is enough to see every shape the sliders can make, and zoom is there for a closer or wider look.
-- b only goes from 0.25 to 3. A negative b would flip the graph sideways. I decided to leave that out to keep the first lesson simple.
+- b only goes from 0.25 to 10. A negative b would flip the graph sideways. I decided to leave that out to keep the first lesson simple.
 - Gemini can make mistakes. For this reason the system prompt tells it to use only the values it is given, to write at most 2 short sentences and to never give a final answer.
 
 ## Run locally

@@ -11,12 +11,19 @@ export interface Params {
 export const DEFAULTS: Params = { a: 1, b: 1, c: 0, d: 0 }
 
 // One entry per slider: which parameter, its range, and its label.
+// api/hint.ts checks the same ranges (tests/hint.test.ts makes sure they match).
+// b starts at 0.25, so it never reaches 0 or flips the graph sideways.
 const SPECS: { key: keyof Params; min: number; max: number; label: string }[] = [
-  { key: 'a', min: -3, max: 3, label: 'a: vertical stretch / flip' },
-  { key: 'b', min: 0.25, max: 3, label: 'b: horizontal stretch' },
-  { key: 'c', min: -5, max: 5, label: 'c: shift left / right' },
-  { key: 'd', min: -5, max: 5, label: 'd: shift up / down' },
+  { key: 'a', min: -10, max: 10, label: 'a: vertical stretch / flip' },
+  { key: 'b', min: 0.25, max: 10, label: 'b: horizontal stretch' },
+  { key: 'c', min: -10, max: 10, label: 'c: shift left / right' },
+  { key: 'd', min: -10, max: 10, label: 'd: shift up / down' },
 ]
+
+// The ranges, for tests and anything else that needs them.
+export const RANGES: Record<keyof Params, { min: number; max: number }> = Object.fromEntries(
+  SPECS.map((s) => [s.key, { min: s.min, max: s.max }]),
+) as Record<keyof Params, { min: number; max: number }>
 
 const STEP = 0.05 // the slider's step for dragging; typed values are not snapped to it
 
@@ -112,8 +119,13 @@ export function createSliders(
     row.innerHTML = `
       <label for="${id}">${spec.label}</label>
       <input id="${id}" type="range" min="${spec.min}" max="${spec.max}" step="${STEP}">
-      <input type="number" class="value-box" min="${spec.min}" max="${spec.max}" step="any"
+      <input type="number" class="value-box" step="any"
+        aria-valuemin="${spec.min}" aria-valuemax="${spec.max}"
         aria-label="${spec.key} value, from ${spec.min} to ${spec.max}">`
+    // No min or max on the box on purpose: with them, Chrome ignores a spinner
+    // click whose step of 1 would leave the range (b = 1 down to 0 is below 0.25),
+    // so nothing happens. attachNumberBox clamps every value itself, and
+    // aria-valuemin / aria-valuemax still tell screen readers the range.
     const input = row.querySelector<HTMLInputElement>('input[type="range"]')!
     const box = row.querySelector<HTMLInputElement>('.value-box')!
 

@@ -92,8 +92,9 @@ function validValues(obj: unknown): Values | null {
   // Each number must be finite and inside its slider range.
   const inRange = (v: unknown, min: number, max: number): v is number =>
     typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
-  if (!inRange(a, -3, 3) || !inRange(b, 0.25, 3)) return null
-  if (!inRange(c, -5, 5) || !inRange(d, -5, 5)) return null
+  // The same ranges as the sliders in src/sliders.ts (a test keeps them in step).
+  if (!inRange(a, -10, 10) || !inRange(b, 0.25, 10)) return null
+  if (!inRange(c, -10, 10) || !inRange(d, -10, 10)) return null
 
   return { f, a, b, c, d }
 }

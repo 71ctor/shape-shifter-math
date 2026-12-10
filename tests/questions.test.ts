@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { MATCH_BANK, pickSet, pickMatchSet, validPick } from '../src/questions.ts'
 import { curvesMatch } from '../src/quiz.ts'
+import { RANGES } from '../src/sliders.ts'
 
 const seeded = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647
@@ -19,8 +20,9 @@ describe('match the graph bank', () => {
     const onGrid = (v: number, min: number, max: number) =>
       v >= min && v <= max && Math.abs(v * 20 - Math.round(v * 20)) < 1e-9
     for (const q of MATCH_BANK) {
-      const { a, b, c, d } = q.target
-      expect(onGrid(a, -3, 3) && onGrid(b, 0.25, 3) && onGrid(c, -5, 5) && onGrid(d, -5, 5), q.title).toBe(true)
+      for (const key of ['a', 'b', 'c', 'd'] as const) {
+        expect(onGrid(q.target[key], RANGES[key].min, RANGES[key].max), `${q.title} ${key}`).toBe(true)
+      }
     }
   })
 
