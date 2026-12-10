@@ -1,8 +1,9 @@
-// Tests for the answer-checking logic in src/quiz.ts.
+// Tests for the answer checking and the navigation in src/quiz.ts.
 import { describe, it, expect } from 'vitest'
 import {
   QUESTIONS, curvesMatch, pointsFor, checkAnswer, newProgress,
   totalScore, isFinished, loadProgress, saveProgress,
+  goTo, goNext, goPrev, canGoNext, canGoPrev, solvedCount, firstUnsolved, stepLabel,
 } from '../src/quiz.ts'
 
 describe('curvesMatch', () => {
@@ -102,5 +103,74 @@ describe('saving progress', () => {
   it('keeps working if storage is blocked', () => {
     const blocked = { getItem: () => null, setItem: () => { throw new Error('blocked') } }
     expect(() => saveProgress(blocked, newProgress())).not.toThrow()
+  })
+})
+
+describe('navigation', () => {
+  const at = (current: number) => ({ ...newProgress(), current })
+
+  it('jumps to any question', () => {
+    expect(goTo(newProgress(), 3).current).toBe(3)
+    expect(goTo(at(4), 0).current).toBe(0)
+  })
+
+  it('ignores a jump outside the 5 questions', () => {
+    const p = at(2)
+    for (const bad of [-1, 5, 99, 1.5, NaN]) expect(goTo(p, bad)).toBe(p)
+  })
+
+  it('moves one step with Next and Previous', () => {
+    expect(goNext(at(1)).current).toBe(2)
+    expect(goPrev(at(1)).current).toBe(0)
+  })
+
+  it('stops at the first and last question', () => {
+    expect(canGoPrev(at(0))).toBe(false)
+    expect(goPrev(at(0)).current).toBe(0)
+    expect(canGoNext(at(4))).toBe(false)
+    expect(goNext(at(4)).current).toBe(4)
+    expect(canGoPrev(at(4)) && canGoNext(at(0))).toBe(true)
+  })
+
+  it('keeps score and wrong answers, and does not change the old progress', () => {
+    const p = { current: 0, results: [3, null, 2, null, null], wrong: [0, 4, 1, 0, 0] }
+    const moved = goTo(p, 3)
+    expect(moved.results).toEqual(p.results)
+    expect(moved.wrong).toEqual(p.wrong)
+    expect(totalScore(moved)).toBe(5)
+    expect(p.current).toBe(0)
+  })
+
+  it('checks the question you jumped to', () => {
+    const p = goTo(newProgress(), 2)
+    const { correct, progress } = checkAnswer(p, QUESTIONS[2].target)
+    expect(correct).toBe(true)
+    expect(progress.results).toEqual([null, null, 3, null, null])
+  })
+
+  it('saves the question you are on', () => {
+    const data = new Map<string, string>()
+    const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }
+    saveProgress(store, goTo(newProgress(), 4))
+    expect(loadProgress(store).current).toBe(4)
+  })
+})
+
+describe('done / not done', () => {
+  const p = { current: 0, results: [3, null, 1, null, null], wrong: [0, 0, 2, 0, 0] }
+
+  it('counts solved questions for the progress bar', () => {
+    expect(solvedCount(newProgress())).toBe(0)
+    expect(solvedCount(p)).toBe(2)
+  })
+
+  it('finds the first question that is not done', () => {
+    expect(firstUnsolved(p)).toBe(1)
+    expect(firstUnsolved({ ...p, results: [3, 3, 3, 3, 3] })).toBe(-1)
+  })
+
+  it('labels each numbered button for screen readers', () => {
+    expect(stepLabel(p, 0)).toBe('Question 1, Shift it sideways, done')
+    expect(stepLabel(p, 1)).toBe('Question 2, Shift it two ways, not done')
   })
 })

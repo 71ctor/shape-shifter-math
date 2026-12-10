@@ -72,6 +72,33 @@ export function isFinished(p: Progress): boolean {
   return p.results.every((r) => r !== null)
 }
 
+// --- Navigation. Each function returns a new Progress and never changes the old one.
+
+// Moves to question i. An index outside 0..4 (or not a whole number) changes nothing.
+export function goTo(p: Progress, i: number): Progress {
+  if (!Number.isInteger(i) || i < 0 || i >= QUESTIONS.length) return p
+  return { ...p, current: i }
+}
+
+export const canGoPrev = (p: Progress): boolean => p.current > 0
+export const canGoNext = (p: Progress): boolean => p.current < QUESTIONS.length - 1
+export const goPrev = (p: Progress): Progress => goTo(p, p.current - 1) // stops at question 1
+export const goNext = (p: Progress): Progress => goTo(p, p.current + 1) // stops at question 5
+
+export function solvedCount(p: Progress): number {
+  return p.results.filter((r) => r !== null).length
+}
+
+// The first question that is not solved yet, or -1 if all are done.
+export function firstUnsolved(p: Progress): number {
+  return p.results.findIndex((r) => r === null)
+}
+
+// What a screen reader says for the numbered button of question i.
+export function stepLabel(p: Progress, i: number): string {
+  return `Question ${i + 1}, ${QUESTIONS[i].title}, ${p.results[i] !== null ? 'done' : 'not done'}`
+}
+
 const STORAGE_KEY = 'shape-shifter-quiz-v1'
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -112,23 +139,49 @@ export interface QuizHost {
 }
 
 export function createQuiz(container: HTMLElement, host: QuizHost) {
+  const total = QUESTIONS.length
+  const maxScore = total * MAX_POINTS
+
+  // A game card: header with score, progress bar, numbered question buttons,
+  // the task, the action buttons and a feedback line.
   container.innerHTML = `
-    <h2 id="quiz-title">Activity: match the graph</h2>
-    <p id="quiz-status"></p>
-    <p id="quiz-task" tabindex="-1"></p>
-    <div class="quiz-buttons">
-      <button id="quiz-start" type="button"></button>
-      <button id="quiz-check" type="button">Check</button>
-      <button id="quiz-next" type="button"></button>
-      <button id="quiz-exit" type="button">Exit activity</button>
+    <div class="quiz-card" id="quiz-card">
+      <div class="quiz-head">
+        <h2 id="quiz-title">Activity: match the graph</h2>
+        <span id="quiz-score" class="quiz-score"></span>
+      </div>
+      <div id="quiz-bar" class="quiz-bar" role="progressbar" aria-label="Questions done"
+           aria-valuemin="0" aria-valuemax="${total}">
+        <div class="quiz-bar-fill"></div>
+      </div>
+      <div class="quiz-steps" role="group" aria-label="Jump to a question">
+        ${QUESTIONS.map((_, i) => `<button type="button" class="quiz-step" data-index="${i}"></button>`).join('')}
+      </div>
+      <p id="quiz-status" class="quiz-status"></p>
+      <p id="quiz-task" class="quiz-task" tabindex="-1"></p>
+      <div class="quiz-buttons">
+        <button id="quiz-start" type="button" class="primary"></button>
+        <button id="quiz-prev" type="button"><span aria-hidden="true">←</span> Previous</button>
+        <button id="quiz-check" type="button" class="primary">Check</button>
+        <button id="quiz-next" type="button">Next <span aria-hidden="true">→</span></button>
+        <button id="quiz-exit" type="button"></button>
+      </div>
+      <p id="quiz-feedback" class="quiz-feedback" role="status"></p>
+      <p id="quiz-announce" class="sr-only" aria-live="polite"></p>
     </div>
-    <p id="quiz-feedback" role="status"></p>
   `
   const $ = <T extends HTMLElement>(id: string) => container.querySelector<T>(`#${id}`)!
+  const card = $('quiz-card')
+  const score = $('quiz-score')
+  const bar = $('quiz-bar')
+  const barFill = container.querySelector<HTMLElement>('.quiz-bar-fill')!
+  const steps = [...container.querySelectorAll<HTMLButtonElement>('.quiz-step')]
   const status = $('quiz-status')
   const task = $('quiz-task')
   const feedback = $('quiz-feedback')
+  const announce = $('quiz-announce') // read out by screen readers, not shown
   const startButton = $<HTMLButtonElement>('quiz-start')
+  const prevButton = $<HTMLButtonElement>('quiz-prev')
   const checkButton = $<HTMLButtonElement>('quiz-check')
   const nextButton = $<HTMLButtonElement>('quiz-next')
   const exitButton = $<HTMLButtonElement>('quiz-exit')
@@ -139,82 +192,146 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
   const question = () => QUESTIONS[progress.current]
   const solved = () => progress.results[progress.current] !== null
 
+  // Saves the new progress and redraws the card.
+  function setProgress(p: Progress): void {
+    progress = p
+    saveProgress(localStorage, progress)
+    update()
+  }
+
   // Shows and hides buttons and text to match the current state.
   function update(): void {
-    const score = `Score ${totalScore(progress)} of ${QUESTIONS.length * MAX_POINTS}.`
+    score.textContent = `Score ${totalScore(progress)} / ${maxScore}`
+
+    // Progress bar: how many questions are done.
+    const done = solvedCount(progress)
+    barFill.style.width = `${(done / total) * 100}%`
+    bar.setAttribute('aria-valuenow', String(done))
+    bar.setAttribute('aria-valuetext', `${done} of ${total} questions done`)
+
+    // Numbered buttons: a tick and green when done, a ring on the current one.
+    steps.forEach((step, i) => {
+      const isDone = progress.results[i] !== null
+      step.innerHTML = `${i + 1}${isDone ? '<span aria-hidden="true"> ✓</span>' : ''}`
+      step.classList.toggle('done', isDone)
+      step.setAttribute('aria-label', stepLabel(progress, i))
+      if (active && i === progress.current) step.setAttribute('aria-current', 'step')
+      else step.removeAttribute('aria-current')
+    })
+
     if (active) {
       const q = question()
-      status.textContent = `Question ${progress.current + 1} of ${QUESTIONS.length}: ${q.title}. ${score}`
+      status.textContent = `Question ${progress.current + 1} of ${total}: ${q.title}`
       task.textContent =
         `f(x) = ${FUNCTIONS[q.f].label}. Move the sliders until your purple curve sits on the orange dashed curve. ` +
         `Target: ${describeShape(q.f, q.target)}`
     } else {
-      status.textContent = isFinished(progress) ? `Activity complete. ${score}` : score
+      status.textContent = isFinished(progress) ? 'Activity complete.' : 'Match five target curves. Pick a number or press Start.'
       task.textContent = ''
     }
+
     startButton.textContent = isFinished(progress)
       ? 'Start over'
-      : progress.results.some((r) => r !== null) ? 'Continue activity' : 'Start activity'
-    const last = progress.current === QUESTIONS.length - 1
-    nextButton.textContent = last ? 'Finish' : 'Next question'
+      : done > 0 ? 'Continue activity' : 'Start activity'
+    exitButton.textContent = isFinished(progress) ? 'Finish activity' : 'Exit activity'
+
+    // aria-disabled, not disabled: a disabled button drops keyboard focus.
+    prevButton.setAttribute('aria-disabled', String(!canGoPrev(progress)))
+    nextButton.setAttribute('aria-disabled', String(!canGoNext(progress)))
 
     startButton.hidden = active
+    prevButton.hidden = !active
+    nextButton.hidden = !active
     checkButton.hidden = !active || solved()
-    nextButton.hidden = !active || !solved()
     exitButton.hidden = !active
   }
 
+  // Opens the current question. Screen readers hear it through a hidden live
+  // region, so focus can stay on the button the student pressed.
   function openQuestion(): void {
     active = true
-    feedback.textContent = ''
     host.show(question())
     update()
-    task.focus() // screen readers read the new task straight away
+    const q = question()
+    feedback.textContent = ''
+    announce.textContent =
+      `Question ${progress.current + 1} of ${total}: ${q.title}. ` +
+      (solved() ? `Done, ${progress.results[progress.current]} points. ` : '') +
+      `Target: ${describeShape(q.f, q.target)}`
   }
+
+  // A short green or red glow around the card. The words in the feedback line
+  // say the same thing, so colour is never the only signal.
+  function flash(kind: 'right' | 'wrong'): void {
+    card.classList.remove('flash-right', 'flash-wrong')
+    void card.offsetWidth // restart the animation if it is already running
+    card.classList.add(`flash-${kind}`)
+  }
+  card.addEventListener('animationend', () => card.classList.remove('flash-right', 'flash-wrong'))
 
   startButton.addEventListener('click', () => {
     if (isFinished(progress)) progress = newProgress()
-    saveProgress(localStorage, progress)
+    setProgress(progress)
+    openQuestion()
+    task.focus() // the Start button is now hidden, so move focus to the task
+  })
+
+  steps.forEach((step, i) =>
+    step.addEventListener('click', () => {
+      setProgress(goTo(progress, i))
+      openQuestion()
+    }),
+  )
+
+  prevButton.addEventListener('click', () => {
+    if (!canGoPrev(progress)) return
+    setProgress(goPrev(progress))
+    openQuestion()
+  })
+
+  nextButton.addEventListener('click', () => {
+    if (!canGoNext(progress)) return
+    setProgress(goNext(progress))
     openQuestion()
   })
 
   checkButton.addEventListener('click', () => {
     const q = question()
     const result = checkAnswer(progress, host.params())
-    progress = result.progress
-    saveProgress(localStorage, progress)
-    const wrong = progress.wrong[progress.current]
-    if (result.correct) {
-      const points = progress.results[progress.current]
-      feedback.textContent = `Correct! You earned ${points} ${points === 1 ? 'point' : 'points'}.`
-    } else {
+    setProgress(result.progress)
+    flash(result.correct ? 'right' : 'wrong')
+
+    if (!result.correct) {
+      const wrong = progress.wrong[progress.current]
       feedback.textContent =
-        `Not yet. Yours: ${describeShape(q.f, host.params())}` +
-        (wrong >= 2 ? ' Stuck? Press the Hint button.' : '')
+        `Not yet. Yours: ${describeShape(q.f, host.params())}` + (wrong >= 2 ? ' Stuck? Press the Hint button.' : '')
+      return
     }
-    update()
-    if (result.correct) nextButton.focus() // Check is now hidden, so move focus on
-  })
 
-  nextButton.addEventListener('click', () => {
-    if (progress.current < QUESTIONS.length - 1) {
-      progress = { ...progress, current: progress.current + 1 }
-      saveProgress(localStorage, progress)
-      openQuestion()
+    // Correct. The Check button is now hidden, so move focus somewhere useful.
+    const points = progress.results[progress.current]
+    let text = `Correct! You earned ${points} ${points === 1 ? 'point' : 'points'}.`
+    if (isFinished(progress)) {
+      text += ` All ${total} done. Score ${totalScore(progress)} of ${maxScore}.`
+      exitButton.focus()
+    } else if (canGoNext(progress)) {
+      nextButton.focus()
     } else {
-      exit()
-      feedback.textContent = `Well done! You finished with ${totalScore(progress)} of ${QUESTIONS.length * MAX_POINTS} points.`
+      const open = firstUnsolved(progress)
+      text += ` Question ${open + 1} is not done yet.`
+      steps[open].focus()
     }
+    feedback.textContent = text
   })
 
-  function exit(): void {
+  exitButton.addEventListener('click', () => {
+    const finished = isFinished(progress)
     active = false
-    feedback.textContent = ''
     host.show(null)
     update()
+    feedback.textContent = finished ? `Well done! You finished with ${totalScore(progress)} of ${maxScore} points.` : ''
     startButton.focus()
-  }
-  exitButton.addEventListener('click', exit)
+  })
 
   update()
 

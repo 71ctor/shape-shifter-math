@@ -85,15 +85,175 @@ select {
   outline-offset: 2px;
 }
 
-/* Guided activity panel under the graph. */
+/* Guided activity: a game card under the graph.
+   The card keeps a light background in dark mode too, like the graph,
+   so the contrast numbers below hold everywhere (all checked with WCAG):
+   text #111827 17.7:1, muted #4b5563 7.6:1, white on purple #7e22ce 7.0:1,
+   white on green #15803d 5.0:1, red #b91c1c 6.5:1, borders #6b7280 4.8:1. */
 .quiz {
   margin-top: 24px;
-  padding-top: 8px;
-  border-top: 1px solid #d1d5db;
+}
+
+.quiz-card {
+  max-width: 720px;
+  padding: 20px;
+  border: 1px solid #6b7280;
+  border-radius: 16px;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.quiz-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.quiz-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.quiz-score {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f3e8ff;
+  color: #581c87;
+  font-weight: 700;
+}
+
+/* Progress bar: the outline keeps the empty part visible (3:1 or more). */
+.quiz-bar {
+  height: 12px;
+  margin: 16px 0 12px;
+  border: 1px solid #6b7280;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.quiz-bar-fill {
+  height: 100%;
+  width: 0;
+  background: #9333ea;
+  transition: width 0.3s;
+}
+
+/* Numbered question buttons. Done = green with a tick, so colour is not the only sign. */
+.quiz-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quiz-card button {
+  min-height: 44px; /* easy to tap on a phone */
+  border: 1px solid #6b7280;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  cursor: pointer;
+}
+
+.quiz-card .quiz-step {
+  min-width: 52px;
+  font-weight: 700;
+}
+
+.quiz-card .quiz-step.done {
+  border-color: #15803d;
+  background: #15803d;
+  color: #fff;
+}
+
+.quiz-card .quiz-step[aria-current='step'] {
+  box-shadow: 0 0 0 3px #9333ea; /* ring on the current question */
+}
+
+.quiz-card button.primary {
+  border-color: #7e22ce;
+  background: #7e22ce;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Previous at question 1 and Next at question 5. They stay focusable. */
+.quiz-card button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.quiz-status {
+  margin: 16px 0 4px;
+  font-weight: 700;
+}
+
+.quiz-task {
+  margin: 0 0 16px;
+  color: #4b5563;
 }
 
 .quiz-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.quiz-feedback {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+
+.quiz-card.flash-right .quiz-feedback {
+  color: #15803d;
+}
+
+.quiz-card.flash-wrong .quiz-feedback {
+  color: #b91c1c;
+}
+
+/* Short glow on Check: green when right, red when wrong. */
+.quiz-card.flash-right {
+  animation: flash-right 0.7s ease-out;
+}
+
+.quiz-card.flash-wrong {
+  animation: flash-wrong 0.7s ease-out;
+}
+
+@keyframes flash-right {
+  from { box-shadow: 0 0 0 6px #15803d; }
+}
+
+@keyframes flash-wrong {
+  from { box-shadow: 0 0 0 6px #b91c1c; }
+}
+
+/* No glow for people who turn off motion. The feedback text still says right or wrong. */
+@media (prefers-reduced-motion: reduce) {
+  .quiz-card.flash-right,
+  .quiz-card.flash-wrong {
+    animation: none;
+  }
+  .quiz-bar-fill {
+    transition: none;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Text only for screen readers: hidden on screen but still read out. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

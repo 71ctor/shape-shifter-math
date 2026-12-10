@@ -45,6 +45,9 @@ Browser                                     Vercel
 - **Sliders (`src/sliders.ts`).** These build the four range inputs. The ranges are a from −3 to 3, b from 0.25 to 3, and c and d from −5 to 5, all in steps of 0.25.
 - **Graph (`src/graph.ts`).** This maps maths coordinates (−10 to 10 on both axes) to canvas pixels. It works out one point for every pixel column and stays sharp on phone screens.
 - **Activity (`src/quiz.ts`).** This is a guided "match the graph" activity with 5 questions. Each question draws a target curve as an orange dashed line, and the student moves the sliders until their curve sits on it. When they press Check, the app compares the two curves at many points instead of comparing the slider values. This matters because different values can draw the same curve (for example 2·(0.5x)² is the same as 0.5x²). A correct answer gives 3 points on the first try, 2 after one wrong answer and 1 after that. The app counts wrong answers for each question and saves progress and score in localStorage, so a student can close the page and continue later. The target is also described in words, so screen reader users can solve it too.
+  - **Question navigation.** The student does not have to go in order. Previous and Next buttons move one question at a time and stop at question 1 and question 5. A row of 5 numbered buttons jumps straight to any question. A finished question turns green and shows a tick, so colour is not the only sign. The current question has a purple ring. Each numbered button has a screen reader label such as "Question 3, Flip it and lift it, done". At the ends, Previous and Next use `aria-disabled` instead of `disabled` because a disabled button would drop keyboard focus. Moving between questions keeps the score and the wrong answer counts, and the current question is saved too.
+  - **Progress bar.** A bar at the top of the card fills up as questions are solved. It uses `role="progressbar"`, so a screen reader reads it as "2 of 5 questions done". A score badge sits next to the title.
+  - **Feedback.** When the student presses Check, the card glows green for a right answer or red for a wrong one. The words "Correct!" or "Not yet." say the same thing, and the glow is turned off for people who ask for less motion.
 - **Hint API (`api/hint.ts`).** This is a Vercel serverless function. It is the only part that talks to Gemini.
   - In free play, the page sends the function, the four values and `wrongAnswers`. Gemini explains what those values do to the graph.
   - During the activity, the page also sends an optional `target` object with the target's function and values. The server checks it with the same rules as the current values, and its function must be the same one the student is using. Gemini then compares the two graphs and points the student to ONE slider and a direction to move it, without giving the exact number. After 2 wrong answers on a question, it is more direct.
@@ -78,11 +81,11 @@ Browser                                     Vercel
 npm test
 ```
 
-This runs 56 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
+This runs 66 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
 
 - `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of x² at (1, 3). It also checks the equation text in 5 cases.
 - `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text. It also checks the target object, the target-aware fallback hints and the check that stops Gemini from giving away a target value.
-- `tests/quiz.test.ts` checks the answer checking in the activity. It also checks the points, the score and saving progress in localStorage.
+- `tests/quiz.test.ts` checks the answer checking in the activity. It also checks the points, the score and saving progress in localStorage. Other tests cover the question navigation. They check jumping to a question, Previous and Next stopping at the first and last question, and the done or not done labels.
 
 None of the tests call Gemini, so they are fast and do not need a key.
 
