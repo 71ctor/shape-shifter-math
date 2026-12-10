@@ -1,0 +1,70 @@
+:root {
+  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0 0 4px;
+}
+
+.formula {
+  margin: 0 0 16px;
+  font-size: 1.2rem;
+}
+
+/* Graph and controls side by side; stacked on narrow screens. */
+.sim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+#graph {
+  flex: 1 1 360px;
+  max-width: 560px;
+  aspect-ratio: 1; /* square, because x and y use the same range */
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+
+.controls {
+  flex: 1 1 260px;
+}
+
+/* One row per control: label, input, value. */
+.slider {
+  display: grid;
+  grid-template-columns: 1fr 3rem;
+  gap: 4px 8px;
+  margin-bottom: 12px;
+}
+
+.slider span {
+  grid-column: 1 / -1;
+}
+
+.slider output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.equation {
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+button,
+select {
+  font: inherit;
+  padding: 4px 12px;
+}
