@@ -72,3 +72,15 @@ select {
 .hint {
   min-height: 3em; /* keep the layout still while the hint loads */
 }
+
+/* Text description of the graph, also read out by screen readers. */
+.description {
+  margin-top: 0;
+}
+
+/* Clear keyboard focus ring. #2563eb has at least 3:1 contrast on both
+   the light and the dark page background. */
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}

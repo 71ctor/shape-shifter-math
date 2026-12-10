@@ -35,14 +35,17 @@ export function createSliders(
     row.innerHTML = `
       <span>${spec.label}</span>
       <input type="range" min="${spec.min}" max="${spec.max}" step="0.25">
-      <output></output>`
+      <output aria-hidden="true"></output>`
     const input = row.querySelector('input')!
     const output = row.querySelector('output')!
 
     // Updates the slider, the number shown, and our stored value.
+    // aria-valuetext is what screen readers say, e.g. "a equals minus 1.5".
+    // The visible <output> is hidden from them so the value is not read twice.
     const set = (v: number) => {
       input.value = String(v)
       output.textContent = String(v)
+      input.setAttribute('aria-valuetext', `${spec.key} equals ${v < 0 ? 'minus ' : ''}${Math.abs(v)}`)
       values[spec.key] = v
     }
     set(values[spec.key])

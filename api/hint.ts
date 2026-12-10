@@ -7,14 +7,15 @@ import { GoogleGenAI } from '@google/genai'
 // Paste the exact Flash model id from the AI Studio model picker here.
 const MODEL = 'gemini-3.5-flash-lite';
 
-const TIMEOUT_MS = 5000 // give up on Gemini after 5 seconds
+const TIMEOUT_MS = 10000 // give up on Gemini after 10 seconds
 const MAX_BODY_CHARS = 300 // the request is only a few numbers, so it is small
 const MAX_HINT_CHARS = 300 // cut very long answers
 
 const SYSTEM_INSTRUCTION = `You are a friendly maths tutor for high school students.
 Use simple English. Maximum 2 short sentences.
 Only talk about the values you are given. Do not invent numbers.
-Never give the final answer to an activity, only a hint.`
+Never give the final answer to an activity, only a hint.
+Plain text only. No LaTeX, no Markdown, no dollar signs.`
 
 // The base functions the browser can send, and how to write them.
 const FUNCTION_LABELS: Record<string, string> = {
@@ -23,7 +24,7 @@ const FUNCTION_LABELS: Record<string, string> = {
   abs: '|x|',
 }
 
-interface HintInput {
+export interface HintInput {
   f: string
   a: number
   b: number
@@ -46,21 +47,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const text = await askGemini(input)
     return res.status(200).json({ text, source: 'gemini' })
   } catch (err) {
-    // Log only the message. Never log the key or the request headers.
-    console.error('Gemini failed:', err instanceof Error ? err.message : String(err))
+    // Log the full error text, but not the error object itself:
+    // the object can hold request details. Never log the key or headers.
+    console.error('Gemini failed:', describeError(err))
     return res.status(200).json({ text: fallbackHint(input), source: 'fallback' })
   }
 }
 
 // Returns clean input, or null if anything is missing, wrong or too long.
-function validate(body: unknown): HintInput | null {
+export function validate(body: unknown): HintInput | null {
   if (typeof body !== 'object' || body === null) return null
   if (JSON.stringify(body).length > MAX_BODY_CHARS) return null
 
   const { f, a, b, c, d, wrongAnswers } = body as Record<string, unknown>
 
-  // Only the known function names are allowed.
-  if (typeof f !== 'string' || !(f in FUNCTION_LABELS)) return null
+  // Only the known function names are allowed. hasOwn, not `in`:
+  // `in` would also accept built-in names such as "toString".
+  if (typeof f !== 'string' || !Object.hasOwn(FUNCTION_LABELS, f)) return null
 
   // Each number must be finite and inside its slider range.
   const inRange = (v: unknown, min: number, max: number): v is number =>
@@ -95,13 +98,26 @@ async function askGemini(input: HintInput): Promise<string> {
     },
   })
 
-  const text = response.text?.trim()
+  // Backup for the "no LaTeX" rule: remove any $ signs, e.g. "$a = 2$".
+  const text = response.text?.replace(/\$/g, '').trim()
   if (!text) throw new Error('Empty answer from Gemini')
   return text.slice(0, MAX_HINT_CHARS)
 }
 
+// Turns any thrown value into one line: name, message, HTTP status and cause.
+function describeError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err)
+  let text = `${err.name}: ${err.message}`
+  const status = (err as { status?: unknown }).status // set on Gemini API errors
+  if (status !== undefined) text += ` (status ${status})`
+  const cause = err.cause // network errors put the real reason here
+  if (cause instanceof Error) text += ` | cause: ${cause.name}: ${cause.message}`
+  else if (cause !== undefined) text += ` | cause: ${String(cause)}`
+  return text
+}
+
 // Fixed hint from simple rules, used when Gemini is not available.
-function fallbackHint({ a, b, c, d }: HintInput): string {
+export function fallbackHint({ a, b, c, d }: HintInput): string {
   const parts: string[] = []
 
   if (a === 0) parts.push('a = 0 squashes the graph into a flat line.')
