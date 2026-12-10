@@ -1,23 +1,44 @@
 /* Shape Shifter styles.
-   Look: a maths exercise book. Squared paper, navy ink, and the live equation
-   marked with a yellow highlighter. Panels are index cards with an ink outline.
-   Every colour pair used for text or controls was checked with the WCAG formula:
-   ink #1b2a4a on paper 13.5:1 and on white 14.2:1, ink on highlighter 11.4:1,
-   muted #475569 on paper 7.2:1 and on white 7.6:1, white on purple #7e22ce 7.0:1,
-   white on green #15803d 5.0:1, red #b91c1c 6.5:1, control borders #6b7280 4.8:1,
-   focus ring #2563eb 4.9:1 on paper and 5.2:1 on white. */
+   Look: a maths exercise book. Squared paper, ink text, and the live equation
+   marked with a highlighter. Panels are index cards with an outline.
+   Two themes: light (white paper, navy ink) and dark (navy paper, pale ink).
+   Every text pair is at least 4.5:1 and every graphic at least 3:1 (WCAG AA),
+   checked with the WCAG formula. Grid lines and the highlighter mark are
+   decoration only. Ratios are listed next to each theme below. */
 
 :root {
-  /* Colours */
+  /* ---------- Light theme colours ---------- */
   --paper: #f7f9fc;
-  --grid: #dce4f0; /* decoration only */
-  --ink: #1b2a4a;
-  --muted: #475569;
+  --grid: #dce4f0; /* decoration */
+  --ink: #1b2a4a; /* 13.5:1 on paper, 14.2:1 on card */
+  --muted: #475569; /* 7.2:1 on paper, 7.6:1 on card */
   --card: #fff;
-  --line: #6b7280;
-  --purple: #7e22ce;
-  --highlighter: #fde68a;
-  --focus: #2563eb;
+  --outline: #1b2a4a; /* panel outline 13.5:1 on paper */
+  --shadow: #1b2a4a;
+  --line: #6b7280; /* control borders 4.8:1 */
+  --primary: #7e22ce; /* button 7.0:1 on card */
+  --on-primary: #fff; /* 7.0:1 */
+  --highlighter: #fde68a; /* decoration; ink on it 11.4:1 */
+  --focus: #2563eb; /* 4.9:1 on paper, 5.2:1 on card */
+  --badge-bg: #f3e8ff;
+  --badge-text: #581c87; /* 9.2:1 */
+  --track: #e5e7eb;
+  --done-bg: #15803d;
+  --done-border: #15803d; /* 5.0:1 on card */
+  --on-done: #fff; /* 5.0:1 */
+  --right: #15803d; /* 5.0:1 */
+  --wrong: #b91c1c; /* 6.5:1 */
+
+  /* Canvas (read by main.ts and passed to graph.ts) */
+  --canvas-bg: #fff;
+  --canvas-grid: #e5e7eb; /* decoration */
+  --canvas-axis: #6b7280; /* 4.8:1 */
+  --canvas-label: #6b7280; /* 4.8:1 */
+  --curve-mine: #9333ea; /* 5.4:1; bar fill 4.4:1 on track */
+  --curve-start: #6b7280; /* 4.8:1 */
+  --curve-target: #c2410c; /* 5.2:1 */
+
+  color-scheme: light;
 
   /* Fonts */
   --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
@@ -40,9 +61,49 @@
 
   font: var(--t-base) / 1.5 var(--body);
   color: var(--ink);
-  /* The design is light paper, so the page stays light in dark mode too.
-     That keeps every contrast ratio above true on every device. */
-  color-scheme: light;
+}
+
+/* ---------- Dark theme colours ---------- */
+:root[data-theme='dark'] {
+  --paper: #0f1a2e;
+  --grid: #1c2a44; /* decoration */
+  --ink: #e6edf7; /* 14.8:1 on paper, 13.3:1 on card */
+  --muted: #a9b8cc; /* 8.6:1 on paper, 7.8:1 on card */
+  --card: #17233a;
+  --outline: #8494ab; /* panel outline 5.6:1 on paper */
+  --shadow: #050a14;
+  --line: #8494ab; /* control borders 5.1:1 on card */
+  --primary: #d8b4fe; /* button 8.9:1 on card */
+  --on-primary: #2e1065; /* 8.6:1 */
+  --highlighter: #6b4e00; /* decoration; ink on it 6.6:1 */
+  --focus: #60a5fa; /* 6.8:1 on paper, 6.2:1 on card */
+  --badge-bg: #3b2160;
+  --badge-text: #e9d5ff; /* 9.8:1 */
+  --track: #243553;
+  --done-bg: #166534;
+  --done-border: #22c55e; /* 6.9:1 on card */
+  --on-done: #fff; /* 7.1:1 */
+  --right: #4ade80; /* 9.0:1 */
+  --wrong: #f87171; /* 5.7:1 */
+
+  --canvas-bg: #17233a;
+  --canvas-grid: #243553; /* decoration */
+  --canvas-axis: #8494ab; /* 5.1:1 */
+  --canvas-label: #a9b8cc; /* 7.8:1 */
+  --curve-mine: #c084fc; /* 5.9:1; bar fill 4.7:1 on track */
+  --curve-start: #8494ab; /* 5.1:1 */
+  --curve-target: #fb923c; /* 6.9:1 */
+
+  color-scheme: dark;
+}
+
+/* Before main.ts sets data-theme, a dark device gets dark paper straight away,
+   so the page does not flash white while it loads. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #0f1a2e;
+    --grid: #1c2a44;
+  }
 }
 
 body {
@@ -78,6 +139,22 @@ p {
   margin: 0;
   font: 800 var(--t-xl) / 1.1 var(--display);
   letter-spacing: -0.02em;
+}
+
+/* Dark mode toggle: pushed to the right end of the header. */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  align-self: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
 }
 
 .tagline {
@@ -127,9 +204,9 @@ p {
 #graph,
 .quiz-card {
   background: var(--card);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline);
   border-radius: 14px;
-  box-shadow: 5px 5px 0 var(--ink);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .panel {
@@ -165,15 +242,15 @@ p {
 /* Small line samples that match the colours drawn on the canvas. */
 .swatch {
   width: 28px;
-  border-top: 3px solid #9333ea;
+  border-top: 3px solid var(--curve-mine);
 }
 
 .swatch-start {
-  border-top: 2px dashed #6b7280;
+  border-top: 2px dashed var(--curve-start);
 }
 
 .swatch-target {
-  border-top: 3px dashed #c2410c;
+  border-top: 3px dashed var(--curve-target);
 }
 
 /* ---------- Controls ---------- */
@@ -186,10 +263,20 @@ p {
 /* The live equation: the one big, bold thing on the page.
    A thick yellow underline sits behind the lower half of the letters like a
    highlighter mark. Underlines follow each line, so long equations wrap nicely. */
+.controls {
+  container-type: inline-size; /* lets the equation size itself to the panel width */
+}
+
 .equation {
   margin: var(--s2) 0 var(--s3);
   min-height: 1.2em;
   font: 800 var(--t-2xl) / 1.2 var(--display);
+  /* Always one line. main.ts sets --chars to the equation's length, so a long
+     equation gets a smaller size that still fits the panel (100cqi = panel width).
+     Short ones stay big, up to --t-2xl. */
+  white-space: nowrap;
+  /* 0.47 = widest measured character width (0.435 of the font size) plus a safety margin. */
+  font-size: clamp(0.8rem, calc(100cqi / (var(--chars, 8) * 0.47)), var(--t-2xl));
   text-decoration: underline;
   text-decoration-color: var(--highlighter);
   text-decoration-thickness: 0.45em;
@@ -225,7 +312,7 @@ p {
 .slider input[type='range'] {
   width: 100%;
   margin: 0;
-  accent-color: var(--purple);
+  accent-color: var(--primary);
 }
 
 .slider output {
@@ -244,6 +331,19 @@ p {
   min-height: 3em; /* keep the layout still while the hint loads */
   margin-top: var(--s3);
   font-size: var(--t-sm);
+}
+
+/* An old hint after the values changed: faded to the muted colour (still 7:1 or
+   more in both themes, so it stays readable) with a note to ask again. */
+.hint.stale #hint-text {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.hint-stale {
+  display: block;
+  margin-top: var(--s1);
+  font-weight: 700;
 }
 
 /* ---------- Buttons and the dropdown ---------- */
@@ -271,9 +371,9 @@ select {
 
 .panel button.primary,
 .quiz-card button.primary {
-  border-color: var(--purple);
-  background: var(--purple);
-  color: #fff;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 700;
 }
 
@@ -306,8 +406,8 @@ select {
 .quiz-score {
   padding: var(--s1) var(--s3);
   border-radius: 999px;
-  background: #f3e8ff;
-  color: #581c87; /* 9.2:1 */
+  background: var(--badge-bg);
+  color: var(--badge-text);
   font-weight: 700;
 }
 
@@ -317,14 +417,14 @@ select {
   margin: var(--s4) 0 var(--s3);
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #e5e7eb;
+  background: var(--track);
   overflow: hidden;
 }
 
 .quiz-bar-fill {
   height: 100%;
   width: 0;
-  background: #9333ea; /* 4.4:1 against the empty part */
+  background: var(--curve-mine);
   transition: width 0.3s;
 }
 
@@ -342,16 +442,18 @@ select {
 }
 
 .quiz-card .quiz-step.done {
-  border-color: #15803d;
-  background: #15803d;
-  color: #fff;
+  border-color: var(--done-border);
+  background: var(--done-bg);
+  color: var(--on-done);
 }
 
 .quiz-card .quiz-step[aria-current='step'] {
-  box-shadow: 0 0 0 3px #9333ea; /* ring on the current question */
+  box-shadow: 0 0 0 3px var(--curve-mine); /* ring on the current question */
 }
 
-/* Previous at question 1 and Next at question 5. They stay focusable. */
+/* Previous at question 1, Next at question 5, and Hint while it rests.
+   They stay focusable. */
+.panel button[aria-disabled='true'],
 .quiz-card button[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
@@ -380,11 +482,11 @@ select {
 }
 
 .quiz-card.flash-right .quiz-feedback {
-  color: #15803d;
+  color: var(--right);
 }
 
 .quiz-card.flash-wrong .quiz-feedback {
-  color: #b91c1c;
+  color: var(--wrong);
 }
 
 /* Short glow on Check: green when right, red when wrong. */
@@ -397,11 +499,11 @@ select {
 }
 
 @keyframes flash-right {
-  from { box-shadow: 0 0 0 6px #15803d; }
+  from { box-shadow: 0 0 0 6px var(--right); }
 }
 
 @keyframes flash-wrong {
-  from { box-shadow: 0 0 0 6px #b91c1c; }
+  from { box-shadow: 0 0 0 6px var(--wrong); }
 }
 
 /* No glow for people who turn off motion. The feedback text still says right or wrong. */

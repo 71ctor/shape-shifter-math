@@ -1,15 +1,18 @@
 // main.ts: builds the page and connects sliders, dropdown, graph and quiz.
 import './style.css'
-import { drawGraph } from './graph.ts'
+import { drawGraph, type GraphColors } from './graph.ts'
 import { createSliders, DEFAULTS, type Params } from './sliders.ts'
 import { FUNCTIONS, transform, equationText, describeGraph } from './maths.ts'
 import { createQuiz } from './quiz.ts'
+import { setupThemeToggle } from './theme.ts'
+import { createHintClient, hintKey, shouldAutoHint, COOLDOWN_MS, type HintRequest, type HintReply } from './hints.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="site-head">
     <h1>Shape Shifter</h1>
     <p class="tagline">Move four sliders and watch a graph stretch, flip and shift.</p>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
   <main class="layout">
     <div class="graph-panel">
@@ -37,7 +40,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="reset" type="button">Reset</button>
         <button id="hint-btn" type="button" class="primary">Hint</button>
       </div>
-      <p id="hint" class="hint" aria-live="polite"></p>
+      <p id="hint" class="hint" aria-live="polite">
+        <span id="hint-text"></span>
+        <span id="hint-stale" class="hint-stale" hidden>Values changed. Ask again for a new tip.</span>
+      </p>
     </section>
     <section id="quiz" class="quiz" aria-labelledby="quiz-title"></section>
   </main>
@@ -47,22 +53,47 @@ const canvas = document.querySelector<HTMLCanvasElement>('#graph')!
 const select = document.querySelector<HTMLSelectElement>('#fn')!
 const equation = document.querySelector<HTMLParagraphElement>('#equation')!
 const description = document.querySelector<HTMLParagraphElement>('#description')!
+const hintButton = document.querySelector<HTMLButtonElement>('#hint-btn')!
+const hintBox = document.querySelector<HTMLParagraphElement>('#hint')!
+const hintText = document.querySelector<HTMLSpanElement>('#hint-text')!
+const hintStale = document.querySelector<HTMLSpanElement>('#hint-stale')!
+
+// The values the hint on screen was made for (null = no hint yet).
+let shownKey: string | null = null
 
 let params: Params = { ...DEFAULTS }
+
+// Canvas colours come from CSS variables, so the graph follows the theme.
+// Read once per theme change, not on every slider move.
+function readColors(): { graph: GraphColors; mine: string; start: string; target: string } {
+  const css = getComputedStyle(document.documentElement)
+  const v = (name: string) => css.getPropertyValue(name).trim()
+  return {
+    graph: { background: v('--canvas-bg'), grid: v('--canvas-grid'), axis: v('--canvas-axis'), label: v('--canvas-label') },
+    mine: v('--curve-mine'),
+    start: v('--curve-start'),
+    target: v('--curve-target'),
+  }
+}
+let colors = readColors()
 
 // Redraws everything from the current dropdown and slider values.
 // In free play the dashed line is the original f. In the quiz it is the target.
 function render(): void {
   const f = FUNCTIONS[select.value].fn
-  const mine = { fn: transform(f, params), color: '#9333ea', width: 3 }
+  const mine = { fn: transform(f, params), color: colors.mine, width: 3 }
   const question = quiz.target()
   drawGraph(
     canvas,
     question
-      ? [mine, { fn: transform(f, question.target), color: '#c2410c', width: 2.5, dashed: true }]
-      : [{ fn: f, color: '#6b7280', width: 1.5, dashed: true }, mine],
+      ? [mine, { fn: transform(f, question.target), color: colors.target, width: 2.5, dashed: true }]
+      : [{ fn: f, color: colors.start, width: 1.5, dashed: true }, mine],
+    colors.graph,
   )
   equation.textContent = equationText(select.value, params)
+  // The CSS uses the length to shrink long equations so they stay on one line.
+  equation.style.setProperty('--chars', String(equation.textContent.length))
+  markStaleHint()
 }
 
 // Tells screen readers what the graph looks like now.
@@ -97,14 +128,22 @@ const quiz = createQuiz(document.querySelector('#quiz')!, {
     sliders.reset() // redraws
     announce()
   },
+  onCheck: (correct, wrongAnswers) => {
+    markStaleHint() // the wrong-answer count is part of the hint request
+    if (shouldAutoHint(correct, wrongAnswers)) void showHint(true) // once, after the 2nd wrong Check
+  },
 })
 
-render()
+// Sets light or dark (device setting first, then the saved choice) and redraws.
+setupThemeToggle(document.querySelector('#theme-toggle')!, () => {
+  colors = readColors()
+  render()
+})
 announce()
 
-// --- Hint button ---
-const hintButton = document.querySelector<HTMLButtonElement>('#hint-btn')!
-const hint = document.querySelector<HTMLParagraphElement>('#hint')!
+// --- Hint ---
+// The AI is called only when the student presses Hint, or once by itself after
+// the 2nd wrong Check on a question. Rules live in hints.ts.
 
 // Shown if the server cannot be reached at all (offline, or `npm run dev`).
 const OFFLINE_HINT = 'Hint not available right now. Move one slider at a time and compare with the dashed line.'
@@ -116,26 +155,61 @@ function targetForHint() {
   return question ? { f: question.f, ...question.target } : undefined
 }
 
-hintButton.addEventListener('click', async () => {
-  hintButton.disabled = true
-  hint.textContent = 'Thinking…'
+// What we would send right now: function, values, wrong answers and target.
+function currentRequest(): HintRequest {
+  // Wrong answers on the current quiz question (0 in free play). The server allows at most 20.
+  const wrongAnswers = Math.min(quiz.wrongAnswers(), 20)
+  return { f: select.value, ...params, wrongAnswers, target: targetForHint() }
+}
+
+// The real network call. hints.ts only runs it when a call is allowed.
+async function fetchHint(request: HintRequest): Promise<HintReply> {
+  hintText.textContent = 'Thinking…'
+  hintBox.classList.remove('stale')
+  hintStale.hidden = true
+  restHintButton()
   try {
-    // Wrong answers on the current quiz question (0 in free play). The server allows at most 20.
-    const wrongAnswers = Math.min(quiz.wrongAnswers(), 20)
-    // Send only the function name and numbers. The server adds the prompt.
     const response = await fetch('/api/hint', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      // During the activity, also send the target so the hint can compare the two.
-      body: JSON.stringify({ f: select.value, ...params, wrongAnswers, target: targetForHint() }),
+      body: JSON.stringify(request), // only the function name and numbers
       signal: AbortSignal.timeout(13000), // server waits 10 s for Gemini, plus margin
     })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const data: { text: string; source: 'gemini' | 'fallback' } = await response.json()
-    hint.textContent = (data.source === 'gemini' ? 'AI tutor: ' : 'Hint: ') + data.text
+    return await response.json()
   } catch {
-    hint.textContent = OFFLINE_HINT
-  } finally {
-    hintButton.disabled = false
+    return { text: OFFLINE_HINT, source: 'offline' }
   }
-})
+}
+
+const hints = createHintClient(fetchHint)
+
+// After a call the button rests for 3 seconds. aria-disabled, not disabled,
+// so keyboard focus stays on the button.
+function restHintButton(): void {
+  hintButton.setAttribute('aria-disabled', 'true')
+  setTimeout(() => hintButton.setAttribute('aria-disabled', 'false'), COOLDOWN_MS)
+}
+
+// Asks for a hint (or takes the cached one) and shows it.
+async function showHint(auto = false): Promise<void> {
+  const request = currentRequest()
+  const result = await hints.ask(request, auto)
+  if (!result) return // resting, and nothing cached for these values
+  const { reply } = result
+  const prefix = reply.source === 'gemini' ? 'AI tutor: ' : reply.source === 'fallback' ? 'Hint: ' : ''
+  hintText.textContent = prefix + reply.text
+  shownKey = hintKey(request)
+  markStaleHint() // in case the values changed while we waited
+}
+
+// When sliders, f or the question change, keep the hint but fade it and say so.
+// No API call. Moving back to the same values makes it fresh again.
+function markStaleHint(): void {
+  if (shownKey === null) return
+  const stale = hintKey(currentRequest()) !== shownKey
+  hintBox.classList.toggle('stale', stale)
+  hintStale.hidden = !stale
+}
+
+hintButton.addEventListener('click', () => void showHint())

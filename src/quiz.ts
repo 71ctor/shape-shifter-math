@@ -136,6 +136,7 @@ export function saveProgress(store: Store, p: Progress): void {
 export interface QuizHost {
   params(): Params // the student's current slider values
   show(question: Question | null): void // set up the graph for a question, or go back to free play
+  onCheck?(correct: boolean, wrongAnswers: number): void // after each Check, e.g. for the automatic hint
 }
 
 export function createQuiz(container: HTMLElement, host: QuizHost) {
@@ -300,6 +301,7 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
     const result = checkAnswer(progress, host.params())
     setProgress(result.progress)
     flash(result.correct ? 'right' : 'wrong')
+    host.onCheck?.(result.correct, progress.wrong[progress.current])
 
     if (!result.correct) {
       const wrong = progress.wrong[progress.current]

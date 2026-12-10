@@ -14,8 +14,19 @@ export interface Curve {
 
 const RANGE = 10 // the graph shows -RANGE..RANGE on both axes
 
+// Colours for the parts of the graph that are not curves.
+// main.ts reads them from CSS variables, so they follow the light or dark theme.
+export interface GraphColors {
+  background: string
+  grid: string
+  axis: string
+  label: string
+}
+
+const LIGHT: GraphColors = { background: '#fff', grid: '#e5e7eb', axis: '#6b7280', label: '#6b7280' }
+
 // Clears the canvas, draws grid and axes, then every curve in the list.
-export function drawGraph(canvas: HTMLCanvasElement, curves: Curve[]): void {
+export function drawGraph(canvas: HTMLCanvasElement, curves: Curve[], colors: GraphColors = LIGHT): void {
   // Match the canvas pixel size to its on-screen size times devicePixelRatio,
   // so lines stay sharp on phones. Setting width/height also clears it.
   const dpr = window.devicePixelRatio || 1
@@ -30,11 +41,11 @@ export function drawGraph(canvas: HTMLCanvasElement, curves: Curve[]): void {
   const toX = (x: number) => ((x + RANGE) / (2 * RANGE)) * w
   const toY = (y: number) => ((RANGE - y) / (2 * RANGE)) * h
 
-  ctx.fillStyle = '#fff'
+  ctx.fillStyle = colors.background
   ctx.fillRect(0, 0, w, h)
 
   // Grid: one thin line per whole number.
-  ctx.strokeStyle = '#e5e7eb'
+  ctx.strokeStyle = colors.grid
   ctx.lineWidth = 1
   for (let i = -RANGE; i <= RANGE; i++) {
     line(ctx, toX(i), 0, toX(i), h)
@@ -42,13 +53,13 @@ export function drawGraph(canvas: HTMLCanvasElement, curves: Curve[]): void {
   }
 
   // Axes: darker lines through the origin.
-  ctx.strokeStyle = '#6b7280'
+  ctx.strokeStyle = colors.axis
   ctx.lineWidth = 1.5
   line(ctx, toX(0), 0, toX(0), h)
   line(ctx, 0, toY(0), w, toY(0))
 
   // Labels every 2 units along each axis.
-  ctx.fillStyle = '#6b7280'
+  ctx.fillStyle = colors.label
   ctx.font = '11px system-ui, sans-serif'
   for (let i = -RANGE + 2; i < RANGE; i += 2) {
     if (i === 0) continue

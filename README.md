@@ -81,17 +81,23 @@ Browser                                     Vercel
 npm test
 ```
 
-This runs 66 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
+This runs 81 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
 
 - `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of x² at (1, 3). It also checks the equation text in 5 cases.
 - `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text. It also checks the target object, the target-aware fallback hints and the check that stops Gemini from giving away a target value.
 - `tests/quiz.test.ts` checks the answer checking in the activity. It also checks the points, the score and saving progress in localStorage. Other tests cover the question navigation. They check jumping to a question, Previous and Next stopping at the first and last question, and the done or not done labels.
+- `tests/hints.test.ts` checks when the page calls the AI. It covers the cache, the 3 second cooldown and the automatic hint after the 2nd wrong answer. A fake server counts the calls and a fake clock moves time forward.
+- `tests/theme.test.ts` checks the saved light or dark choice. A saved choice wins over the device setting, and a broken or blocked storage falls back to the device.
 
 None of the tests call Gemini, so they are fast and do not need a key.
 
 ## Efficiency
 
-- There is one Gemini call per press of the Hint button. Moving the sliders never calls Gemini.
+- **When the AI is called.** The page calls `/api/hint` in only two cases. The first is when the student presses Hint. The second is once by itself, right after the 2nd wrong Check on a question. That is when a student is most likely stuck. Moving the sliders, changing f or moving to another question never calls the AI.
+- **Cache.** The page keeps the last reply together with the exact values and target it was made for. If the student presses Hint again and nothing has changed, the page shows that reply again with no API call. Offline replies are not kept, so the next press can try the server again.
+- **Cooldown.** After each call the Hint button rests for 3 seconds. It uses `aria-disabled` instead of `disabled` so keyboard focus stays on it. This stops a student from sending many calls by pressing the button again and again.
+- **Old hints stay.** When the values change, the hint is not removed. It fades to a muted colour that still passes the contrast check, and a note says "Values changed. Ask again for a new tip." This costs no API call.
+- **Short replies.** The system instruction asks Gemini for at most 2 sentences and 35 words, focused on the one most useful change. Short replies are faster and cheaper, and they are easier for a student to read.
 - The server waits at most 10 seconds for Gemini. After that it sends the fallback hint, so the student is never left waiting.
 - The model is `gemini-3.5-flash-lite`, which is a small and fast model.
 - The simulator works without AI. The graph, the equation and the description are all computed in the browser. If the hint server cannot be reached at all, the page shows a short offline message and everything else keeps working.
