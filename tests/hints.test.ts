@@ -115,3 +115,18 @@ describe('automatic hint after 2 wrong answers', () => {
     expect(t.calls()).toBe(1)
   })
 })
+
+describe('Hide button', () => {
+  it('shows a hidden hint again from the cache, with no new call', async () => {
+    const t = setup()
+    const shown = await t.client.ask(base) // Hint pressed: 1 call
+    // The student presses × (the page only hides the box), then presses Hint again,
+    // once straight away and once after the rest time. Nothing changed, so no call.
+    const soon = await t.client.ask(base)
+    t.wait(COOLDOWN_MS * 2)
+    const later = await t.client.ask(base)
+    expect(soon).toEqual({ reply: shown!.reply, cached: true })
+    expect(later).toEqual({ reply: shown!.reply, cached: true })
+    expect(t.calls()).toBe(1)
+  })
+})

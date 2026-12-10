@@ -81,7 +81,7 @@ Browser                                     Vercel
 npm test
 ```
 
-This runs 81 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
+This runs 82 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
 
 - `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of x² at (1, 3). It also checks the equation text in 5 cases.
 - `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text. It also checks the target object, the target-aware fallback hints and the check that stops Gemini from giving away a target value.

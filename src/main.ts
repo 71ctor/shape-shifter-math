@@ -40,10 +40,13 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="reset" type="button">Reset</button>
         <button id="hint-btn" type="button" class="primary">Hint</button>
       </div>
-      <p id="hint" class="hint" aria-live="polite">
-        <span id="hint-text"></span>
-        <span id="hint-stale" class="hint-stale" hidden>Values changed. Ask again for a new tip.</span>
-      </p>
+      <div id="hint-box" class="hint-box" hidden>
+        <p id="hint" class="hint" aria-live="polite">
+          <span id="hint-text"></span>
+          <span id="hint-stale" class="hint-stale" hidden>Values changed. Ask again for a new tip.</span>
+        </p>
+        <button id="hint-hide" class="hint-hide" type="button" aria-label="Hide hint"><span aria-hidden="true">×</span></button>
+      </div>
     </section>
     <section id="quiz" class="quiz" aria-labelledby="quiz-title"></section>
   </main>
@@ -57,6 +60,7 @@ const hintButton = document.querySelector<HTMLButtonElement>('#hint-btn')!
 const hintBox = document.querySelector<HTMLParagraphElement>('#hint')!
 const hintText = document.querySelector<HTMLSpanElement>('#hint-text')!
 const hintStale = document.querySelector<HTMLSpanElement>('#hint-stale')!
+const hintBoxFrame = document.querySelector<HTMLDivElement>('#hint-box')! // hint text plus the × button
 
 // The values the hint on screen was made for (null = no hint yet).
 let shownKey: string | null = null
@@ -164,6 +168,7 @@ function currentRequest(): HintRequest {
 
 // The real network call. hints.ts only runs it when a call is allowed.
 async function fetchHint(request: HintRequest): Promise<HintReply> {
+  hintBoxFrame.hidden = false
   hintText.textContent = 'Thinking…'
   hintBox.classList.remove('stale')
   hintStale.hidden = true
@@ -198,6 +203,7 @@ async function showHint(auto = false): Promise<void> {
   if (!result) return // resting, and nothing cached for these values
   const { reply } = result
   const prefix = reply.source === 'gemini' ? 'AI tutor: ' : reply.source === 'fallback' ? 'Hint: ' : ''
+  hintBoxFrame.hidden = false // shows a hidden hint again; from the cache this costs no API call
   hintText.textContent = prefix + reply.text
   shownKey = hintKey(request)
   markStaleHint() // in case the values changed while we waited
@@ -213,3 +219,9 @@ function markStaleHint(): void {
 }
 
 hintButton.addEventListener('click', () => void showHint())
+
+// × hides the hint. Focus goes back to Hint, because the × button disappears.
+document.querySelector('#hint-hide')!.addEventListener('click', () => {
+  hintBoxFrame.hidden = true
+  hintButton.focus()
+})
