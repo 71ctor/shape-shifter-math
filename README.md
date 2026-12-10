@@ -69,10 +69,11 @@ Browser                                    Vercel
 npm test
 ```
 
-This runs 24 tests with Vitest. They live in `tests/`, not in `api/`, because Vercel would turn every file in `api/` into a serverless function.
+This runs 36 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
 
 - `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of x² at (1, 3). It also checks the equation text in 5 cases.
 - `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text.
+- `tests/quiz.test.ts` checks the answer checking in the activity. It also checks the points, the score and saving progress in localStorage.
 
 None of the tests call Gemini, so they are fast and do not need a key.
 
@@ -88,7 +89,6 @@ None of the tests call Gemini, so they are fast and do not need a key.
 - The audience is high school students who already know what x², sin x and |x| look like.
 - The graph shows −10 to 10 on both axes. That is enough to see every shape the sliders can make.
 - b only goes from 0.25 to 3. A negative b would flip the graph sideways. I decided to leave that out to keep the first lesson simple.
-- `wrongAnswers` comes from a quiz that is not built yet. For now the page always sends 0, so the "more direct after 2 wrong answers" rule is ready on the server but is not triggered from the page yet.
 - Gemini can make mistakes. For this reason the system prompt tells it to use only the values it is given, to write at most 2 short sentences and to never give a final answer.
 
 ## Run locally

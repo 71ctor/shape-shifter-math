@@ -1,8 +1,9 @@
-// main.ts: builds the page and connects sliders, dropdown and graph.
+// main.ts: builds the page and connects sliders, dropdown, graph and quiz.
 import './style.css'
 import { drawGraph } from './graph.ts'
 import { createSliders, DEFAULTS, type Params } from './sliders.ts'
 import { FUNCTIONS, transform, equationText, describeGraph } from './maths.ts'
+import { createQuiz } from './quiz.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -27,6 +28,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <p id="hint" class="hint" aria-live="polite"></p>
     </div>
   </div>
+  <section id="quiz" class="quiz" aria-labelledby="quiz-title"></section>
 `
 
 const canvas = document.querySelector<HTMLCanvasElement>('#graph')!
@@ -37,12 +39,17 @@ const description = document.querySelector<HTMLParagraphElement>('#description')
 let params: Params = { ...DEFAULTS }
 
 // Redraws everything from the current dropdown and slider values.
+// In free play the dashed line is the original f. In the quiz it is the target.
 function render(): void {
   const f = FUNCTIONS[select.value].fn
-  drawGraph(canvas, [
-    { fn: f, color: '#6b7280', width: 1.5, dashed: true }, // original f
-    { fn: transform(f, params), color: '#9333ea', width: 3 }, // transformed
-  ])
+  const mine = { fn: transform(f, params), color: '#9333ea', width: 3 }
+  const question = quiz.target()
+  drawGraph(
+    canvas,
+    question
+      ? [mine, { fn: transform(f, question.target), color: '#c2410c', width: 2.5, dashed: true }]
+      : [{ fn: f, color: '#6b7280', width: 1.5, dashed: true }, mine],
+  )
   equation.textContent = equationText(select.value, params)
 }
 
@@ -68,15 +75,24 @@ document.querySelector('#reset')!.addEventListener('click', () => {
   announce()
 })
 window.addEventListener('resize', render) // canvas size changes, so redraw
+
+// The quiz sets the function, locks the dropdown and starts from f(x).
+const quiz = createQuiz(document.querySelector('#quiz')!, {
+  params: () => params,
+  show: (question) => {
+    if (question) select.value = question.f
+    select.disabled = question !== null // f is part of the question
+    sliders.reset() // redraws
+    announce()
+  },
+})
+
 render()
 announce()
 
 // --- Hint button ---
 const hintButton = document.querySelector<HTMLButtonElement>('#hint-btn')!
 const hint = document.querySelector<HTMLParagraphElement>('#hint')!
-
-// Number of wrong quiz answers. Stays 0 until quiz.ts counts them.
-const wrongAnswers = 0
 
 // Shown if the server cannot be reached at all (offline, or `npm run dev`).
 const OFFLINE_HINT = 'Hint not available right now. Move one slider at a time and compare with the dashed line.'
@@ -85,6 +101,8 @@ hintButton.addEventListener('click', async () => {
   hintButton.disabled = true
   hint.textContent = 'Thinking…'
   try {
+    // Wrong answers on the current quiz question (0 in free play). The server allows at most 20.
+    const wrongAnswers = Math.min(quiz.wrongAnswers(), 20)
     // Send only the function name and numbers. The server adds the prompt.
     const response = await fetch('/api/hint', {
       method: 'POST',

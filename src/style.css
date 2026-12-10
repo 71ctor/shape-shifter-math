@@ -84,3 +84,16 @@ select {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
 }
+
+/* Guided activity panel under the graph. */
+.quiz {
+  margin-top: 24px;
+  padding-top: 8px;
+  border-top: 1px solid #d1d5db;
+}
+
+.quiz-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

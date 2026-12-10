@@ -50,20 +50,30 @@ export function equationText(fname: string, { a, b, c, d }: Params): string {
 
 // Describes the graph in words, for screen readers.
 export function describeGraph(fname: string, p: Params): string {
-  const { a, b, c, d } = p
-  const parts = [`${equationText(fname, p)}.`]
+  return `${equationText(fname, p)}. ${describeShape(fname, p)}`
+}
 
-  if (a === 0) {
-    parts.push(`Flat line at y = ${show(d)}.`)
-  } else if (fname === 'sine') {
+// Describes only the shape, without the equation. The quiz uses this for the
+// target curve, so it gives enough to find the answer without giving it away.
+export function describeShape(fname: string, p: Params): string {
+  const { a, b, c, d } = p
+  if (a === 0) return `Flat line at y = ${show(d)}.`
+
+  if (fname === 'sine') {
     const low = d - Math.abs(a)
     const high = d + Math.abs(a)
-    parts.push(`Wave between y = ${show(low)} and y = ${show(high)}, repeating every ${show((2 * Math.PI) / b)} units.`)
-    if (a < 0) parts.push('Flipped upside down.')
-  } else {
-    // x² and |x| have their corner or bottom at (c, d), because b > 0.
-    parts.push(`${a > 0 ? 'Lowest' : 'Highest'} point at (${show(c)}, ${show(d)}).`)
-    parts.push(a > 0 ? 'Opens upward.' : 'Opens downward.')
+    return (
+      `Wave between y = ${show(low)} and y = ${show(high)}, repeating every ${show((2 * Math.PI) / b)} units. ` +
+      // sin(b(x − c)) is 0 at x = c, so the wave crosses its middle line there.
+      `It crosses its middle line going ${a > 0 ? 'up' : 'down'} at x = ${show(c)}.`
+    )
   }
-  return parts.join(' ')
+
+  // x² and |x| have their corner or bottom at (c, d), because b > 0.
+  // One more point (at x = c + 1) shows how steep the graph is.
+  const y1 = transform(FUNCTIONS[fname].fn, p)(c + 1)
+  return (
+    `${a > 0 ? 'Lowest' : 'Highest'} point at (${show(c)}, ${show(d)}). ` +
+    `${a > 0 ? 'Opens upward' : 'Opens downward'} and passes through (${show(c + 1)}, ${show(y1)}).`
+  )
 }
