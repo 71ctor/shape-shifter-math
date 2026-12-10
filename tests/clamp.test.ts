@@ -2,6 +2,7 @@
 // Typed values are used exactly: only clamped to the range and rounded to 4 decimals.
 import { describe, it, expect } from 'vitest'
 import { clampExact, nudge } from '../src/sliders.ts'
+import { X_MIN, X_MAX } from '../src/slope.ts'
 import { equationText, describeGraph } from '../src/maths.ts'
 import { transform, FUNCTIONS } from '../src/maths.ts'
 
@@ -18,7 +19,8 @@ describe('clampExact', () => {
     expect(clampExact(9, -3, 3)).toBe(3) // a
     expect(clampExact(0.1, 0.25, 3)).toBe(0.25) // b cannot go below 0.25
     expect(clampExact(-12.5, -5, 5)).toBe(-5) // c and d
-    expect(clampExact(-4.2, -4, 4)).toBe(-4) // x in Simulation 2
+    expect(clampExact(-10.2, X_MIN, X_MAX)).toBe(-10) // x in Simulation 2
+    expect(clampExact(9.5, X_MIN, X_MAX)).toBe(9.5) // used to stop at 4
   })
 
   it('rounds to at most 4 decimals to remove float noise', () => {

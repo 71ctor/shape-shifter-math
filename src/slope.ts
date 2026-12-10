@@ -12,8 +12,9 @@ export interface SimColors {
   target: string
 }
 
-const X_MIN = -4
-const X_MAX = 4
+// Where the point can go: the same −10 to 10 as the sliders in Simulation 1.
+export const X_MIN = -10
+export const X_MAX = 10
 const X_STEP = 0.01
 
 export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
