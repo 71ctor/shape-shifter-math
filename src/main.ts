@@ -28,6 +28,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div id="sliders"></div>
       <p id="equation" class="equation"></p>
       <button id="reset" type="button">Reset</button>
+      <button id="hint-btn" type="button">Hint</button>
+      <p id="hint" class="hint" aria-live="polite"></p>
     </div>
   </div>
 `
@@ -58,6 +60,37 @@ select.addEventListener('change', render)
 document.querySelector('#reset')!.addEventListener('click', sliders.reset)
 window.addEventListener('resize', render) // canvas size changes, so redraw
 render()
+
+// --- Hint button ---
+const hintButton = document.querySelector<HTMLButtonElement>('#hint-btn')!
+const hint = document.querySelector<HTMLParagraphElement>('#hint')!
+
+// Number of wrong quiz answers. Stays 0 until quiz.ts counts them.
+const wrongAnswers = 0
+
+// Shown if the server cannot be reached at all (offline, or `npm run dev`).
+const OFFLINE_HINT = 'Hint not available right now. Move one slider at a time and compare with the dashed line.'
+
+hintButton.addEventListener('click', async () => {
+  hintButton.disabled = true
+  hint.textContent = 'Thinking…'
+  try {
+    // Send only the function name and numbers. The server adds the prompt.
+    const response = await fetch('/api/hint', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ f: select.value, ...params, wrongAnswers }),
+      signal: AbortSignal.timeout(8000), // server waits 5 s for Gemini, plus margin
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const data: { text: string; source: 'gemini' | 'fallback' } = await response.json()
+    hint.textContent = (data.source === 'gemini' ? 'AI tutor: ' : 'Hint: ') + data.text
+  } catch {
+    hint.textContent = OFFLINE_HINT
+  } finally {
+    hintButton.disabled = false
+  }
+})
 
 // Builds readable text such as "y = 2(x − 1)² + 3" from the values.
 function equationText(fname: string, { a, b, c, d }: Params): string {

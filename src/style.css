@@ -68,3 +68,7 @@ select {
   font: inherit;
   padding: 4px 12px;
 }
+
+.hint {
+  min-height: 3em; /* keep the layout still while the hint loads */
+}
