@@ -27,24 +27,31 @@ The app has three ideas behind it.
 ## How it works
 
 ```
-Browser                                    Vercel
-┌──────────────────────────────┐          ┌───────────────────────────┐
-│ sliders.ts   a, b, c, d       │          │ api/hint.ts               │
-│      │ values                 │  POST    │  1. check method + input  │
-│      ▼                        │ ───────▶ │  2. ask Gemini (10 s max) │
-│ maths.ts     y = a·f(...) + d │ numbers  │  3. if it fails, build a  │
-│      │                        │  only    │     hint from the values  │
-│      ▼                        │ ◀─────── │                           │
-│ graph.ts     draws on canvas  │  {text,  │  GEMINI_API_KEY lives     │
-│ main.ts      wires it up      │  source} │  only here                │
-└──────────────────────────────┘          └───────────────────────────┘
+Browser                                     Vercel
+┌───────────────────────────────┐          ┌────────────────────────────┐
+│ sliders.ts   a, b, c, d       │          │ api/hint.ts                │
+│      │ values                 │  POST    │  1. check method + input   │
+│      ▼                        │ ───────▶ │     (and target, if sent)  │
+│ maths.ts     y = a·f(...) + d │ numbers  │  2. ask Gemini (10 s max)  │
+│      │                        │  only    │  3. if it fails, build a   │
+│      ▼                        │ ◀─────── │     hint from simple rules │
+│ graph.ts     draws on canvas  │  {text,  │                            │
+│ quiz.ts      5 target curves, │  source} │  GEMINI_API_KEY lives      │
+│              score, progress  │          │  only here                 │
+│ main.ts      wires it up      │          │                            │
+└───────────────────────────────┘          └────────────────────────────┘
 ```
 
 - **Sliders (`src/sliders.ts`).** These build the four range inputs. The ranges are a from −3 to 3, b from 0.25 to 3, and c and d from −5 to 5, all in steps of 0.25.
 - **Graph (`src/graph.ts`).** This maps maths coordinates (−10 to 10 on both axes) to canvas pixels. It works out one point for every pixel column and stays sharp on phone screens.
+- **Activity (`src/quiz.ts`).** This is a guided "match the graph" activity with 5 questions. Each question draws a target curve as an orange dashed line, and the student moves the sliders until their curve sits on it. When they press Check, the app compares the two curves at many points instead of comparing the slider values. This matters because different values can draw the same curve (for example 2·(0.5x)² is the same as 0.5x²). A correct answer gives 3 points on the first try, 2 after one wrong answer and 1 after that. The app counts wrong answers for each question and saves progress and score in localStorage, so a student can close the page and continue later. The target is also described in words, so screen reader users can solve it too.
 - **Hint API (`api/hint.ts`).** This is a Vercel serverless function. It is the only part that talks to Gemini.
+  - In free play, the page sends the function, the four values and `wrongAnswers`. Gemini explains what those values do to the graph.
+  - During the activity, the page also sends an optional `target` object with the target's function and values. The server checks it with the same rules as the current values, and its function must be the same one the student is using. Gemini then compares the two graphs and points the student to ONE slider and a direction to move it, without giving the exact number. After 2 wrong answers on a question, it is more direct.
+  - Gemini knows the target values, so it could give the answer away by mistake. For this reason the server checks each reply. If the reply writes out a target value, such as "set c to 2", the server throws the reply away and sends the fallback hint.
+  - The fallback hint follows the same idea with simple rules. It first checks whether the curves already match. If they do not, it picks one slider in a fixed order (left or right, then up or down, then the flip, then the height, then the width) and says which way to move it. A stuck student is also told whether the change is small or big.
 
-`src/main.ts` connects the three parts and redraws the page when something changes.
+`src/main.ts` connects these parts and redraws the page when something changes.
 
 ## Security
 
@@ -69,10 +76,10 @@ Browser                                    Vercel
 npm test
 ```
 
-This runs 36 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
+This runs 56 tests with Vitest. They live in `tests/`, not in `api/`. The reason is that Vercel would turn every file in `api/` into a serverless function.
 
 - `tests/maths.test.ts` checks the transform maths. For example, a = 2, c = 1 and d = 3 put the lowest point of x² at (1, 3). It also checks the equation text in 5 cases.
-- `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text.
+- `tests/hint.test.ts` checks the wrong method (405), bad input (400), each kind of invalid value and the fallback hint text. It also checks the target object, the target-aware fallback hints and the check that stops Gemini from giving away a target value.
 - `tests/quiz.test.ts` checks the answer checking in the activity. It also checks the points, the score and saving progress in localStorage.
 
 None of the tests call Gemini, so they are fast and do not need a key.

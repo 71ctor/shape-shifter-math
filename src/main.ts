@@ -97,6 +97,13 @@ const hint = document.querySelector<HTMLParagraphElement>('#hint')!
 // Shown if the server cannot be reached at all (offline, or `npm run dev`).
 const OFFLINE_HINT = 'Hint not available right now. Move one slider at a time and compare with the dashed line.'
 
+// The current question's target, or undefined in free play.
+// JSON.stringify leaves out undefined fields, so free play sends no target.
+function targetForHint() {
+  const question = quiz.target()
+  return question ? { f: question.f, ...question.target } : undefined
+}
+
 hintButton.addEventListener('click', async () => {
   hintButton.disabled = true
   hint.textContent = 'Thinking…'
@@ -107,7 +114,8 @@ hintButton.addEventListener('click', async () => {
     const response = await fetch('/api/hint', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ f: select.value, ...params, wrongAnswers }),
+      // During the activity, also send the target so the hint can compare the two.
+      body: JSON.stringify({ f: select.value, ...params, wrongAnswers, target: targetForHint() }),
       signal: AbortSignal.timeout(13000), // server waits 10 s for Gemini, plus margin
     })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)

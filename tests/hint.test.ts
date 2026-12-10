@@ -2,7 +2,7 @@
 // method check or the validation, or test the fallback text directly.
 import { describe, it, expect } from 'vitest'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import handler, { validate, fallbackHint } from '../api/hint.ts'
+import handler, { validate, fallbackHint, leaksAnswer, buildPrompt } from '../api/hint.ts'
 
 const good = { f: 'square', a: 2, b: 1, c: 1, d: 3, wrongAnswers: 0 }
 
@@ -77,5 +77,105 @@ describe('fallbackHint', () => {
 
   it('handles the starting values', () => {
     expect(fallbackHint({ ...good, a: 1, c: 0, d: 0 })).toContain('just f(x)')
+  })
+})
+
+// --- Target-aware hints (during the activity) ---
+
+const target = { f: 'square', a: 1, b: 1, c: 2, d: 0 }
+const withTarget = { ...good, a: 1, c: 0, d: 0, target } // student at f(x), target moved right
+
+describe('validate with a target', () => {
+  it('accepts a valid target', () => {
+    expect(validate(withTarget)).toEqual(withTarget)
+  })
+
+  it('still accepts a request without a target', () => {
+    expect(validate(good)?.target).toBeUndefined()
+  })
+
+  it.each([
+    ['unknown f', { f: 'cube' }],
+    ['built-in name as f', { f: 'toString' }],
+    ['a different f from the current one', { f: 'sine' }],
+    ['a too big', { a: 4 }],
+    ['b too small', { b: 0 }],
+    ['c too small', { c: -6 }],
+    ['d as text', { d: '1' }],
+    ['a not a number', { a: NaN }],
+  ])('rejects a target with %s', (_name, change) => {
+    expect(validate({ ...withTarget, target: { ...target, ...change } })).toBeNull()
+  })
+
+  it('rejects a target that is not an object', () => {
+    for (const bad of [null, 'c=2', 5, []]) expect(validate({ ...withTarget, target: bad })).toBeNull()
+  })
+
+  it('returns 400 for a bad target', async () => {
+    expect((await call('POST', { ...withTarget, target: { ...target, c: 99 } })).status).toBe(400)
+  })
+})
+
+describe('fallbackHint with a target', () => {
+  // Student values: start from the target and change some of them.
+  const hintFor = (student: object, wrongAnswers = 0) =>
+    fallbackHint({ ...target, ...student, wrongAnswers, target } as Parameters<typeof fallbackHint>[0])
+
+  it('names one slider and a direction', () => {
+    expect(hintFor({ c: 0 })).toBe('Your curve is too far left. Move the c slider up to shift it right.')
+    expect(hintFor({ c: 3 })).toContain('Move the c slider down')
+    expect(hintFor({ d: 2 })).toBe('Your curve is too high. Move the d slider down to lower it.')
+    expect(hintFor({ a: -1 })).toContain('upside down')
+    expect(hintFor({ a: 2 })).toBe('The target is flatter than yours. Move the a slider closer to 0.')
+    expect(hintFor({ b: 0.5 })).toBe('The target is narrower than yours. Move the b slider up.')
+  })
+
+  it('fixes left/right first when several sliders are wrong', () => {
+    const text = hintFor({ c: -1, d: 3, a: 2 })
+    expect(text).toContain('c slider')
+    expect(text).not.toMatch(/\b[abd] slider/)
+  })
+
+  it('never gives the target number', () => {
+    const text = hintFor({ c: -3 }, 5)
+    expect(text).not.toContain('2')
+  })
+
+  it('tells a stuck student roughly how big the change is', () => {
+    expect(hintFor({ c: 1.5 }, 2)).toContain('small change')
+    expect(hintFor({ c: -3 }, 2)).toContain('big change')
+    expect(hintFor({ c: -3 }, 1)).not.toContain('change.')
+  })
+
+  it('says when the curve already matches, even with different values', () => {
+    expect(hintFor({})).toContain('already matches')
+    // 0.5·x² drawn two ways
+    const goal = { f: 'square', a: 0.5, b: 1, c: 0, d: 0 }
+    const text = fallbackHint({ f: 'square', a: 2, b: 0.5, c: 0, d: 0, wrongAnswers: 0, target: goal })
+    expect(text).toContain('already matches')
+  })
+
+  it('uses wave words for sine', () => {
+    const goal = { f: 'sine', a: 2, b: 2, c: 0, d: 1 }
+    const text = fallbackHint({ ...goal, b: 1, wrongAnswers: 0, target: goal })
+    expect(text).toBe('The target repeats more often than yours. Move the b slider up.')
+  })
+})
+
+describe('Gemini guard and prompt', () => {
+  const input = { ...withTarget, wrongAnswers: 0 }
+
+  it('spots a reply that gives away a target value', () => {
+    expect(leaksAnswer('Set c to 2 to move it right.', input)).toBe(true)
+    expect(leaksAnswer('Try c = 2.', input)).toBe(true)
+    expect(leaksAnswer('Move the c slider up to shift the graph right.', input)).toBe(false)
+    expect(leaksAnswer('Set c to 25.', input)).toBe(false) // a different number
+    expect(leaksAnswer('Set c to 2.5.', input)).toBe(false) // also different
+  })
+
+  it('asks Gemini to compare and pick one slider only when a target is sent', () => {
+    expect(buildPrompt(input)).toContain('Choose ONE slider')
+    expect(buildPrompt(input)).toContain('Do not give the target values')
+    expect(buildPrompt(good)).not.toContain('target')
   })
 })
