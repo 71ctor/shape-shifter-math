@@ -179,3 +179,31 @@ describe('Gemini guard and prompt', () => {
     expect(buildPrompt(good)).not.toContain('target')
   })
 })
+
+describe('0.05 steps on the server', () => {
+  it('accepts 0.95 and 1.35 for the values and the target', () => {
+    const body = { f: 'square', a: 0.95, b: 1.35, c: 1.35, d: -0.95, wrongAnswers: 0, target: { f: 'square', a: 0.95, b: 1, c: 1.35, d: 0 } }
+    expect(validate(body)).toEqual(body)
+  })
+})
+
+describe('exact typed values on the server', () => {
+  it('accepts any number inside the range, not only 0.05 steps', () => {
+    const body = { f: 'sine', a: 0.67, b: 1.2345, c: -2.718, d: 0.67, wrongAnswers: 1, target: { f: 'sine', a: 1.2345, b: 0.67, c: -2.718, d: -2.718 } }
+    expect(validate(body)).toEqual(body)
+  })
+
+  it('still rejects values outside the range', () => {
+    expect(validate({ ...good, a: 3.0001 })).toBeNull()
+    expect(validate({ ...good, b: 0.2499 })).toBeNull()
+  })
+})
+
+describe('body length with exact values', () => {
+  it('fits the longest possible request under the 300 character limit', () => {
+    const v = { a: -2.7183, b: 2.7183, c: -4.7183, d: -4.7183 }
+    const body = { f: 'square', ...v, wrongAnswers: 20, target: { f: 'square', ...v } }
+    expect(JSON.stringify(body).length).toBeLessThan(300)
+    expect(validate(body)).toEqual(body)
+  })
+})

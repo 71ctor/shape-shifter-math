@@ -1,6 +1,8 @@
-// graph.ts: draws functions on a canvas.
-// "World" = maths coordinates, x and y both from -10 to 10.
-// "Screen" = canvas pixels, with (0, 0) in the top-left corner.
+// graph.ts: draws functions on a canvas, and lets the student zoom and pan.
+// "World" = maths coordinates. "Screen" = canvas pixels, (0, 0) in the top-left corner.
+// The "view" says which part of the world is on screen: its centre (cx, cy) and
+// how far it reaches left and right of the centre (half). It starts at x and y
+// from −10 to 10.
 
 export type Fn = (x: number) => number
 
@@ -12,7 +14,12 @@ export interface Curve {
   dashed?: boolean
 }
 
-const RANGE = 10 // the graph shows -RANGE..RANGE on both axes
+// A dot drawn on top of the curves, e.g. the point where Simulation 2 measures the slope.
+export interface Point {
+  x: number
+  y: number
+  color: string
+}
 
 // Colours for the parts of the graph that are not curves.
 // main.ts reads them from CSS variables, so they follow the light or dark theme.
@@ -25,8 +32,87 @@ export interface GraphColors {
 
 const LIGHT: GraphColors = { background: '#fff', grid: '#e5e7eb', axis: '#6b7280', label: '#6b7280' }
 
-// Clears the canvas, draws grid and axes, then every curve in the list.
-export function drawGraph(canvas: HTMLCanvasElement, curves: Curve[], colors: GraphColors = LIGHT): void {
+// ---------------------------------------------------------------------------
+// View maths (pure, tested in tests/view.test.ts)
+
+export interface View {
+  cx: number // world x at the centre of the screen
+  cy: number // world y at the centre of the screen
+  half: number // world distance from the centre to the left or right edge
+}
+
+export const DEFAULT_VIEW: View = { cx: 0, cy: 0, half: 10 }
+export const MIN_HALF = 1 // most zoomed in: x from −1 to 1
+export const MAX_HALF = 100 // most zoomed out: x from −100 to 100
+const MAX_CENTRE = 1000 // do not pan further than this
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+// Zooms by `factor` (below 1 zooms in, above 1 zooms out). The `anchor` point
+// stays at the same place on screen, so wheel zoom goes towards the mouse.
+export function zoomView(v: View, factor: number, anchor: { x: number; y: number } = { x: v.cx, y: v.cy }): View {
+  const half = clamp(v.half * factor, MIN_HALF, MAX_HALF)
+  const k = half / v.half
+  return {
+    cx: clamp(anchor.x + (v.cx - anchor.x) * k, -MAX_CENTRE, MAX_CENTRE),
+    cy: clamp(anchor.y + (v.cy - anchor.y) * k, -MAX_CENTRE, MAX_CENTRE),
+    half,
+  }
+}
+
+// Moves the view by (dx, dy) world units.
+export function panView(v: View, dx: number, dy: number): View {
+  return { ...v, cx: clamp(v.cx + dx, -MAX_CENTRE, MAX_CENTRE), cy: clamp(v.cy + dy, -MAX_CENTRE, MAX_CENTRE) }
+}
+
+// World coordinates of a pixel on a w × h canvas. y on screen grows downward.
+export function screenToWorld(v: View, px: number, py: number, w: number, h: number): { x: number; y: number } {
+  const halfY = (v.half * h) / w
+  return { x: v.cx - v.half + (px / w) * 2 * v.half, y: v.cy + halfY - (py / h) * 2 * halfY }
+}
+
+// A "nice" gap between axis labels (1, 2 or 5 times a power of 10), so that
+// about 10 labels fit across the view. The default view gets 2, like before.
+export function niceStep(span: number): number {
+  const raw = span / 10
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  for (const m of [1, 2, 5, 10]) if (m * mag >= raw * 0.999) return m * mag
+  return 10 * mag
+}
+
+// Number of decimals in the step itself: 0.25 has 2, 0.5 has 1, 2 has 0.
+export const decimalsFor = (step: number) => (String(step).split('.')[1] ?? '').length
+
+// The multiples of `step` between min and max, without floating point noise.
+export function ticks(min: number, max: number, step: number): number[] {
+  const out: number[] = []
+  const d = decimalsFor(step)
+  for (let k = Math.ceil(min / step); k * step <= max + 1e-9; k++) out.push(Number((k * step).toFixed(d)))
+  return out
+}
+
+// An axis label, e.g. "0.4", "2.5" or "−20" (no extra zeros like "3.0").
+export function formatTick(value: number, step: number): string {
+  return String(Number(value.toFixed(decimalsFor(step)))).replace('-', '−')
+}
+
+// Short text about what is on screen, e.g. "x from −10 to 10, y from −10 to 10".
+export function describeView(v: View): string {
+  const r = (n: number) => String(Math.round(n * 100) / 100).replace('-', '−')
+  return `x from ${r(v.cx - v.half)} to ${r(v.cx + v.half)}, y from ${r(v.cy - v.half)} to ${r(v.cy + v.half)}`
+}
+
+// ---------------------------------------------------------------------------
+// Drawing
+
+// Clears the canvas, draws grid, axes and labels for the view, then every curve and dot.
+export function drawGraph(
+  canvas: HTMLCanvasElement,
+  curves: Curve[],
+  colors: GraphColors = LIGHT,
+  points: Point[] = [],
+  view: View = DEFAULT_VIEW,
+): void {
   // Match the canvas pixel size to its on-screen size times devicePixelRatio,
   // so lines stay sharp on phones. Setting width/height also clears it.
   const dpr = window.devicePixelRatio || 1
@@ -36,38 +122,56 @@ export function drawGraph(canvas: HTMLCanvasElement, curves: Curve[], colors: Gr
   canvas.height = Math.round(h * dpr)
   const ctx = canvas.getContext('2d')!
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0) // from here on we draw in CSS pixels
+  if (w === 0 || h === 0) return // hidden screen: nothing to draw yet
 
-  // World to screen mapping. Screen y grows downward, so y is flipped.
-  const toX = (x: number) => ((x + RANGE) / (2 * RANGE)) * w
-  const toY = (y: number) => ((RANGE - y) / (2 * RANGE)) * h
+  // World to screen mapping for this view. Screen y grows downward, so y is flipped.
+  const halfY = (view.half * h) / w
+  const left = view.cx - view.half
+  const top = view.cy + halfY
+  const toX = (x: number) => ((x - left) / (2 * view.half)) * w
+  const toY = (y: number) => ((top - y) / (2 * halfY)) * h
 
   ctx.fillStyle = colors.background
   ctx.fillRect(0, 0, w, h)
 
-  // Grid: one thin line per whole number.
+  // Labels every `step`, thin grid lines every half step.
+  const step = niceStep(2 * view.half)
+  const minor = step / 2
   ctx.strokeStyle = colors.grid
   ctx.lineWidth = 1
-  for (let i = -RANGE; i <= RANGE; i++) {
-    line(ctx, toX(i), 0, toX(i), h)
-    line(ctx, 0, toY(i), w, toY(i))
-  }
+  for (const x of ticks(left, view.cx + view.half, minor)) line(ctx, toX(x), 0, toX(x), h)
+  for (const y of ticks(view.cy - halfY, top, minor)) line(ctx, 0, toY(y), w, toY(y))
 
-  // Axes: darker lines through the origin.
+  // Axes: darker lines through the origin, when it is on screen.
   ctx.strokeStyle = colors.axis
   ctx.lineWidth = 1.5
   line(ctx, toX(0), 0, toX(0), h)
   line(ctx, 0, toY(0), w, toY(0))
 
-  // Labels every 2 units along each axis.
+  // Labels sit next to the axes. When an axis is off screen, they stay at the edge.
   ctx.fillStyle = colors.label
   ctx.font = '11px system-ui, sans-serif'
-  for (let i = -RANGE + 2; i < RANGE; i += 2) {
-    if (i === 0) continue
-    ctx.fillText(String(i), toX(i) - 4, toY(0) + 14) // x axis
-    ctx.fillText(String(i), toX(0) + 5, toY(i) + 4) // y axis
+  const labelY = clamp(toY(0) + 14, 12, h - 4)
+  const labelX = clamp(toX(0) + 5, 2, w - 36)
+  for (const x of ticks(left, view.cx + view.half, step)) {
+    if (x !== 0) ctx.fillText(formatTick(x, step), toX(x) - 4, labelY)
+  }
+  for (const y of ticks(view.cy - halfY, top, step)) {
+    if (y !== 0) ctx.fillText(formatTick(y, step), labelX, toY(y) + 4)
   }
 
-  for (const curve of curves) drawCurve(ctx, curve, w, toX, toY)
+  for (const curve of curves) drawCurve(ctx, curve, w, h, left, view.half, toX, toY)
+
+  // Dots: filled circles with a ring in the background colour, so they stand out.
+  for (const p of points) {
+    ctx.beginPath()
+    ctx.arc(toX(p.x), toY(p.y), 7, 0, 2 * Math.PI)
+    ctx.fillStyle = p.color
+    ctx.fill()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = colors.background
+    ctx.stroke()
+  }
 }
 
 // Draws one function by sampling it at every screen pixel column.
@@ -75,6 +179,9 @@ function drawCurve(
   ctx: CanvasRenderingContext2D,
   curve: Curve,
   w: number,
+  h: number,
+  left: number,
+  half: number,
   toX: Fn,
   toY: Fn,
 ): void {
@@ -84,14 +191,16 @@ function drawCurve(
   ctx.beginPath()
   let penDown = false
   for (let px = 0; px <= w; px++) {
-    const x = (px / w) * 2 * RANGE - RANGE // screen column back to world x
+    const x = left + (px / w) * 2 * half // screen column back to world x
     const y = curve.fn(x)
     if (!Number.isFinite(y)) {
       penDown = false // skip bad points and lift the pen
       continue
     }
-    if (penDown) ctx.lineTo(toX(x), toY(y))
-    else ctx.moveTo(toX(x), toY(y))
+    // Keep far-off points near the canvas, so very steep curves still draw cleanly.
+    const sy = clamp(toY(y), -h, 2 * h)
+    if (penDown) ctx.lineTo(toX(x), sy)
+    else ctx.moveTo(toX(x), sy)
     penDown = true
   }
   ctx.stroke()
@@ -104,4 +213,107 @@ function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number,
   ctx.moveTo(x1, y1)
   ctx.lineTo(x2, y2)
   ctx.stroke()
+}
+
+// ---------------------------------------------------------------------------
+// View controls: zoom buttons, mouse wheel, drag to pan, and keys.
+
+const ZOOM_STEP = 1.25
+
+// Adds Zoom in, Zoom out and Reset view buttons into `bar`, and wheel and key
+// handling on the canvas. `pan: true` also lets the student drag the graph.
+// (Simulation 2 turns that off, because dragging there moves the point.)
+// `onChange` runs after every change, so the page can redraw.
+export function attachViewControls(
+  canvas: HTMLCanvasElement,
+  bar: HTMLElement,
+  onChange: () => void,
+  options: { pan: boolean },
+): { view: () => View } {
+  let view = DEFAULT_VIEW
+
+  bar.innerHTML = `
+    <button type="button" class="view-btn" data-zoom="in" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
+    <button type="button" class="view-btn" data-zoom="out" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
+    <button type="button" class="view-btn view-reset">Reset view</button>
+    <span class="view-range" aria-live="polite"></span>
+  `
+  const range = bar.querySelector<HTMLElement>('.view-range')!
+
+  // Caption text. Only updated after a finished action, so screen readers are not flooded.
+  const caption = () => (range.textContent = describeView(view))
+
+  function set(next: View, announce = true): void {
+    view = next
+    onChange()
+    if (announce) caption()
+  }
+
+  bar.querySelector('[data-zoom="in"]')!.addEventListener('click', () => set(zoomView(view, 1 / ZOOM_STEP)))
+  bar.querySelector('[data-zoom="out"]')!.addEventListener('click', () => set(zoomView(view, ZOOM_STEP)))
+  bar.querySelector('.view-reset')!.addEventListener('click', () => set(DEFAULT_VIEW))
+
+  // Mouse wheel: zoom towards the mouse pointer.
+  let wheelTimer: ReturnType<typeof setTimeout> | undefined
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault() // zoom the graph, do not scroll the page
+      const box = canvas.getBoundingClientRect()
+      const anchor = screenToWorld(view, event.clientX - box.left, event.clientY - box.top, box.width, box.height)
+      set(zoomView(view, event.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, anchor), false)
+      clearTimeout(wheelTimer)
+      wheelTimer = setTimeout(caption, 300) // announce once the wheel stops
+    },
+    { passive: false },
+  )
+
+  // Drag to pan, with the mouse only: the graph follows the pointer.
+  // On touch screens a one-finger drag scrolls the page instead
+  // (the arrow keys and the buttons still move and zoom the view).
+  if (options.pan) {
+    let last: { x: number; y: number } | null = null
+    canvas.classList.add('can-pan')
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return
+      last = { x: event.clientX, y: event.clientY }
+      canvas.setPointerCapture(event.pointerId)
+    })
+    canvas.addEventListener('pointermove', (event) => {
+      if (!last) return
+      const box = canvas.getBoundingClientRect()
+      const perPixel = (2 * view.half) / box.width
+      set(panView(view, -(event.clientX - last.x) * perPixel, (event.clientY - last.y) * perPixel), false)
+      last = { x: event.clientX, y: event.clientY }
+    })
+    const stop = () => {
+      if (last) caption()
+      last = null
+    }
+    canvas.addEventListener('pointerup', stop)
+    canvas.addEventListener('pointercancel', stop)
+  }
+
+  // Keys when the graph has focus: arrows move the view, + and − zoom, 0 resets.
+  canvas.tabIndex = 0
+  canvas.addEventListener('keydown', (event) => {
+    const move = view.half / 5
+    const actions: Record<string, () => View> = {
+      ArrowLeft: () => panView(view, -move, 0),
+      ArrowRight: () => panView(view, move, 0),
+      ArrowUp: () => panView(view, 0, move),
+      ArrowDown: () => panView(view, 0, -move),
+      '+': () => zoomView(view, 1 / ZOOM_STEP),
+      '=': () => zoomView(view, 1 / ZOOM_STEP),
+      '-': () => zoomView(view, ZOOM_STEP),
+      '0': () => DEFAULT_VIEW,
+    }
+    const action = actions[event.key]
+    if (!action) return
+    event.preventDefault() // arrows would otherwise scroll the page
+    set(action())
+  })
+
+  caption()
+  return { view: () => view }
 }

@@ -1,35 +1,33 @@
-// quiz.ts: guided activity. Five "match the graph" questions.
+// quiz.ts: guided activity. Five "match the graph" questions, picked at random
+// from the bank of 20 in questions.ts and sorted from easy to hard.
 // The top half is pure logic (tested in tests/quiz.test.ts).
 // The bottom half, createQuiz(), builds the panel on the page.
 import { FUNCTIONS, transform, describeShape } from './maths.ts'
 import type { Params } from './sliders.ts'
+import { MATCH_BANK, pickMatchSet, validPick, type MatchQuestion } from './questions.ts'
 
-export interface Question {
-  title: string
-  f: string // which base function: 'square', 'sine' or 'abs'
-  target: Params
-}
+export type Question = MatchQuestion
 
-// Every target uses values the sliders can reach (steps of 0.25).
-export const QUESTIONS: Question[] = [
-  { title: 'Shift it sideways', f: 'square', target: { a: 1, b: 1, c: 2, d: 0 } },
-  { title: 'Shift it two ways', f: 'square', target: { a: 1, b: 1, c: -1, d: -3 } },
-  { title: 'Flip it and lift it', f: 'abs', target: { a: -1, b: 1, c: 0, d: 2 } },
-  { title: 'Make it wider', f: 'square', target: { a: 0.5, b: 1, c: 1, d: -2 } },
-  { title: 'Stretch a wave', f: 'sine', target: { a: 2, b: 2, c: 0, d: 1 } },
-]
-
+export const SET_SIZE = 5 // questions in one activity
 export const MAX_POINTS = 3 // per question, so the best score is 15
 
 // What we save in localStorage.
 export interface Progress {
-  current: number // index of the question the student is on
+  ids: number[] // which 5 questions of the bank this activity uses
+  current: number // index (0..4) of the question the student is on
   results: (number | null)[] // points per question, null = not solved yet
   wrong: number[] // wrong answers per question
 }
 
-export function newProgress(): Progress {
-  return { current: 0, results: QUESTIONS.map(() => null), wrong: QUESTIONS.map(() => 0) }
+// A new activity with a new random set of questions.
+export function newProgress(random: () => number = Math.random): Progress {
+  const ids = pickMatchSet(random)
+  return { ids, current: 0, results: ids.map(() => null), wrong: ids.map(() => 0) }
+}
+
+// The 5 questions of this activity, in order.
+export function questionsOf(p: Progress): Question[] {
+  return p.ids.map((i) => MATCH_BANK[i])
 }
 
 // Two graphs match if they are at the same height everywhere on screen.
@@ -53,7 +51,7 @@ export function pointsFor(wrongAnswers: number): number {
 // Checks the current question. Returns a new Progress and never changes the old one.
 export function checkAnswer(p: Progress, student: Params): { correct: boolean; progress: Progress } {
   const i = p.current
-  const q = QUESTIONS[i]
+  const q = questionsOf(p)[i]
   if (p.results[i] !== null) return { correct: true, progress: p } // already solved
 
   const results = [...p.results]
@@ -61,7 +59,7 @@ export function checkAnswer(p: Progress, student: Params): { correct: boolean; p
   const correct = curvesMatch(q.f, student, q.target)
   if (correct) results[i] = pointsFor(wrong[i])
   else wrong[i] += 1
-  return { correct, progress: { current: i, results, wrong } }
+  return { correct, progress: { ...p, results, wrong } }
 }
 
 export function totalScore(p: Progress): number {
@@ -72,16 +70,25 @@ export function isFinished(p: Progress): boolean {
   return p.results.every((r) => r !== null)
 }
 
+// Where the current question stands, so the page can skip the AI when there is
+// nothing left to hint: 'solved' (already scored), 'matches' (the curve sits on
+// the target but Check was not pressed yet) or 'open'.
+export function matchState(p: Progress, student: Params): 'solved' | 'matches' | 'open' {
+  if (p.results[p.current] !== null) return 'solved'
+  const q = questionsOf(p)[p.current]
+  return curvesMatch(q.f, student, q.target) ? 'matches' : 'open'
+}
+
 // --- Navigation. Each function returns a new Progress and never changes the old one.
 
 // Moves to question i. An index outside 0..4 (or not a whole number) changes nothing.
 export function goTo(p: Progress, i: number): Progress {
-  if (!Number.isInteger(i) || i < 0 || i >= QUESTIONS.length) return p
+  if (!Number.isInteger(i) || i < 0 || i >= SET_SIZE) return p
   return { ...p, current: i }
 }
 
 export const canGoPrev = (p: Progress): boolean => p.current > 0
-export const canGoNext = (p: Progress): boolean => p.current < QUESTIONS.length - 1
+export const canGoNext = (p: Progress): boolean => p.current < SET_SIZE - 1
 export const goPrev = (p: Progress): Progress => goTo(p, p.current - 1) // stops at question 1
 export const goNext = (p: Progress): Progress => goTo(p, p.current + 1) // stops at question 5
 
@@ -96,17 +103,20 @@ export function firstUnsolved(p: Progress): number {
 
 // What a screen reader says for the numbered button of question i.
 export function stepLabel(p: Progress, i: number): string {
-  return `Question ${i + 1}, ${QUESTIONS[i].title}, ${p.results[i] !== null ? 'done' : 'not done'}`
+  return `Question ${i + 1}, ${questionsOf(p)[i].title}, ${p.results[i] !== null ? 'done' : 'not done'}`
 }
 
-const STORAGE_KEY = 'shape-shifter-quiz-v1'
+// v2: progress now also saves which questions were picked.
+const STORAGE_KEY = 'shape-shifter-quiz-v2'
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
-// Reads saved progress. Anything broken or old gives a fresh start.
-export function loadProgress(store: Store): Progress {
+// Reads saved progress, including the picked set, so a reload keeps the same
+// questions. Anything broken or missing gives a fresh start with a new set.
+export function loadProgress(store: Store, random: () => number = Math.random): Progress {
   try {
     const p = JSON.parse(store.getItem(STORAGE_KEY) ?? 'null') as Progress | null
-    const n = QUESTIONS.length
+    const n = SET_SIZE
+    const okIds = validPick(p?.ids, MATCH_BANK.length, n)
     const okIndex = Number.isInteger(p?.current) && p!.current >= 0 && p!.current < n
     const okResults =
       Array.isArray(p?.results) && p!.results.length === n &&
@@ -114,11 +124,11 @@ export function loadProgress(store: Store): Progress {
     const okWrong =
       Array.isArray(p?.wrong) && p!.wrong.length === n &&
       p!.wrong.every((w) => Number.isInteger(w) && w >= 0)
-    if (okIndex && okResults && okWrong) return p!
+    if (okIds && okIndex && okResults && okWrong) return p!
   } catch {
     // bad JSON: fall through to a fresh start
   }
-  return newProgress()
+  return newProgress(random)
 }
 
 export function saveProgress(store: Store, p: Progress): void {
@@ -140,7 +150,7 @@ export interface QuizHost {
 }
 
 export function createQuiz(container: HTMLElement, host: QuizHost) {
-  const total = QUESTIONS.length
+  const total = SET_SIZE
   const maxScore = total * MAX_POINTS
 
   // A game card: header with score, progress bar, numbered question buttons,
@@ -156,7 +166,7 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
         <div class="quiz-bar-fill"></div>
       </div>
       <div class="quiz-steps" role="group" aria-label="Jump to a question">
-        ${QUESTIONS.map((_, i) => `<button type="button" class="quiz-step" data-index="${i}"></button>`).join('')}
+        ${Array.from({ length: SET_SIZE }, (_, i) => `<button type="button" class="quiz-step" data-index="${i}"></button>`).join('')}
       </div>
       <p id="quiz-status" class="quiz-status"></p>
       <p id="quiz-task" class="quiz-task" tabindex="-1"></p>
@@ -188,9 +198,10 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
   const exitButton = $<HTMLButtonElement>('quiz-exit')
 
   let progress = loadProgress(localStorage)
+  saveProgress(localStorage, progress) // keep the picked set, so a reload shows the same questions
   let active = false
 
-  const question = () => QUESTIONS[progress.current]
+  const question = () => questionsOf(progress)[progress.current]
   const solved = () => progress.results[progress.current] !== null
 
   // Saves the new progress and redraws the card.
@@ -271,7 +282,7 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
   card.addEventListener('animationend', () => card.classList.remove('flash-right', 'flash-wrong'))
 
   startButton.addEventListener('click', () => {
-    if (isFinished(progress)) progress = newProgress()
+    if (isFinished(progress)) progress = newProgress() // Start over: a new random set
     setProgress(progress)
     openQuestion()
     task.focus() // the Start button is now hidden, so move focus to the task
@@ -342,5 +353,7 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
     target: (): Question | null => (active ? question() : null),
     // Wrong answers on the current question, sent to /api/hint.
     wrongAnswers: (): number => (active ? progress.wrong[progress.current] : 0),
+    // 'solved', 'matches' or 'open' for the current question, or null in free play.
+    matchState: () => (active ? matchState(progress, host.params()) : null),
   }
 }

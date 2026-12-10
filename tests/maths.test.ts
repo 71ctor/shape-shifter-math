@@ -34,3 +34,10 @@ describe('equationText', () => {
     expect(equationText(fname, params)).toBe(expected)
   })
 })
+
+describe('0.05 steps in the equation', () => {
+  it('writes 0.95 and 1.35 as typed', () => {
+    expect(equationText('square', { a: 0.95, b: 1, c: 1.35, d: 0 })).toBe('y = 0.95(x − 1.35)²')
+    expect(equationText('sine', { a: 1.35, b: 0.95, c: 0, d: -1.35 })).toBe('y = 1.35 sin(0.95x) − 1.35')
+  })
+})

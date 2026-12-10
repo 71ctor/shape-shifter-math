@@ -4,7 +4,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { GoogleGenAI } from '@google/genai'
 
-// Paste the exact Flash model id from the AI Studio model picker here.
+// Gemini model for hints: small and fast.
 const MODEL = 'gemini-3.5-flash-lite';
 
 const TIMEOUT_MS = 10000 // give up on Gemini after 10 seconds
@@ -13,7 +13,8 @@ const MAX_HINT_CHARS = 300 // cut very long answers
 
 const SYSTEM_INSTRUCTION = `You are a friendly maths tutor for high school students.
 Use simple English. Reply in at most 2 sentences and at most 35 words.
-Focus on the ONE most useful change the student can make.
+Focus on the ONE most useful change the learner can make.
+Speak directly to the learner as "you". Never say "the student" or "your student".
 Only talk about the values you are given. Do not invent numbers.
 Never give the final answer to an activity, only a hint.
 Plain text only. No LaTeX, no Markdown, no dollar signs.`

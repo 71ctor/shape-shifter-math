@@ -1,27 +1,63 @@
-// main.ts: builds the page and connects sliders, dropdown, graph and quiz.
+// main.ts: builds the page (concept library, Simulation 1, Simulation 2) and connects the parts.
 import './style.css'
-import { drawGraph, type GraphColors } from './graph.ts'
+import { drawGraph, attachViewControls, type GraphColors } from './graph.ts'
 import { createSliders, DEFAULTS, type Params } from './sliders.ts'
 import { FUNCTIONS, transform, equationText, describeGraph } from './maths.ts'
 import { createQuiz } from './quiz.ts'
 import { setupThemeToggle } from './theme.ts'
 import { createHintClient, hintKey, shouldAutoHint, COOLDOWN_MS, type HintRequest, type HintReply } from './hints.ts'
+import { createKnowledgeCheck, savedScore, SIMS, CHECK_SET_SIZE } from './check.ts'
+import { createSlopeSim } from './slope.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="site-head">
     <h1>Shape Shifter</h1>
-    <p class="tagline">Move four sliders and watch a graph stretch, flip and shift.</p>
+    <p class="tagline">Change the numbers, watch the graph, learn why.</p>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#library">Library</a>
+      <a href="#transform">Transform a function</a>
+      <a href="#slope">Slope of a curve</a>
+    </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
-  <main class="layout">
-    <div class="graph-panel">
-      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation."></canvas>
-      <ul class="legend">
-        <li><span class="swatch swatch-mine" aria-hidden="true"></span>Your graph</li>
-        <li><span class="swatch swatch-start" aria-hidden="true"></span>Starting graph f(x)</li>
-        <li><span class="swatch swatch-target" aria-hidden="true"></span>Target in the activity</li>
+  <main id="main">
+  <section id="view-library" class="view" aria-labelledby="library-title">
+    <h2 id="library-title" class="view-title" tabindex="-1">Concept library</h2>
+    <section class="subject" aria-labelledby="subject-title">
+      <h3 id="subject-title">Mathematics › Functions</h3>
+      <ul class="cards">
+        <li class="card panel">
+          <h4>Transform a function</h4>
+          <p class="card-meta"><span class="level">Beginner</span> Topic: graph transformations</p>
+          <p>Move a, b, c and d to stretch, flip and shift x², sin x and |x|. Includes a match the graph activity with AI hints.</p>
+          <p class="card-score" id="score-transform"></p>
+          <a class="button primary" href="#transform">Open simulation</a>
+        </li>
+        <li class="card panel">
+          <h4>Slope of a curve</h4>
+          <p class="card-meta"><span class="level">Intermediate</span> Topic: slope and tangent lines (first steps to derivatives)</p>
+          <p>Move a point along x², sin x or |x|. See the tangent line and the slope change live, and why.</p>
+          <p class="card-score" id="score-slope"></p>
+          <a class="button primary" href="#slope">Open simulation</a>
+        </li>
       </ul>
+    </section>
+  </section>
+
+  <section id="view-transform" class="view" aria-labelledby="transform-title" hidden>
+    <h2 id="transform-title" class="view-title" tabindex="-1">Transform a function <span class="level">Beginner</span></h2>
+  <div class="layout">
+    <div class="graph-panel">
+      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag with the mouse or use the arrow keys to move the view, plus and minus to zoom."></canvas>
+      <div class="graph-foot">
+        <ul class="legend">
+          <li><span class="swatch swatch-mine" aria-hidden="true"></span>Your graph</li>
+          <li><span class="swatch swatch-start" aria-hidden="true"></span>Starting graph f(x)</li>
+          <li><span class="swatch swatch-target" aria-hidden="true"></span>Target in the activity</li>
+        </ul>
+        <div class="view-controls" id="graph-view" role="group" aria-label="Graph view"></div>
+      </div>
     </div>
     <section class="controls panel" aria-label="Graph controls">
       <p class="formula">y = a·f(b(x − c)) + d</p>
@@ -49,6 +85,15 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       </div>
     </section>
     <section id="quiz" class="quiz" aria-labelledby="quiz-title"></section>
+  </div>
+    <section id="kc-transform" class="kc panel" aria-labelledby="kc-transform-title"></section>
+  </section>
+
+  <section id="view-slope" class="view" aria-labelledby="slope-title" hidden>
+    <h2 id="slope-title" class="view-title" tabindex="-1">Slope of a curve <span class="level">Intermediate</span></h2>
+    <div class="layout" id="slope-sim"></div>
+    <section id="kc-slope" class="kc panel" aria-labelledby="kc-slope-title"></section>
+  </section>
   </main>
 `
 
@@ -81,6 +126,9 @@ function readColors(): { graph: GraphColors; mine: string; start: string; target
 }
 let colors = readColors()
 
+// Zoom buttons, mouse wheel, drag to pan and keys for the main graph.
+const graphView = attachViewControls(canvas, document.querySelector('#graph-view')!, () => render(), { pan: true })
+
 // Redraws everything from the current dropdown and slider values.
 // In free play the dashed line is the original f. In the quiz it is the target.
 function render(): void {
@@ -93,6 +141,8 @@ function render(): void {
       ? [mine, { fn: transform(f, question.target), color: colors.target, width: 2.5, dashed: true }]
       : [{ fn: f, color: colors.start, width: 1.5, dashed: true }, mine],
     colors.graph,
+    [],
+    graphView.view(),
   )
   equation.textContent = equationText(select.value, params)
   // The CSS uses the length to shrink long equations so they stay on one line.
@@ -121,7 +171,10 @@ document.querySelector('#reset')!.addEventListener('click', () => {
   sliders.reset()
   announce()
 })
-window.addEventListener('resize', render) // canvas size changes, so redraw
+window.addEventListener('resize', () => {
+  render() // canvas size changes, so redraw
+  slope.render()
+})
 
 // The quiz sets the function, locks the dropdown and starts from f(x).
 const quiz = createQuiz(document.querySelector('#quiz')!, {
@@ -139,11 +192,64 @@ const quiz = createQuiz(document.querySelector('#quiz')!, {
 })
 
 // Sets light or dark (device setting first, then the saved choice) and redraws.
+// --- Simulation 2 and the knowledge checks ---
+const slope = createSlopeSim(document.querySelector('#slope-sim')!, () => colors)
+
+// "Show me" for Simulation 1: set f and the four sliders. Not while the match
+// activity runs, because the activity locks f to its own question.
+createKnowledgeCheck(document.querySelector('#kc-transform')!, 'transform', (demo) => {
+  if (quiz.target() !== null || !demo.params) return false
+  select.value = demo.f
+  sliders.setValues(demo.params) // redraws
+  announce()
+  canvas.scrollIntoView({ block: 'center' })
+  return true
+})
+createKnowledgeCheck(document.querySelector('#kc-slope')!, 'slope', (demo) => {
+  slope.show(demo.f, demo.x ?? 0)
+  document.querySelector('#slope-graph')!.scrollIntoView({ block: 'center' })
+  return true
+})
+
+// Sets light or dark (device setting first, then the saved choice) and redraws.
 setupThemeToggle(document.querySelector('#theme-toggle')!, () => {
   colors = readColors()
   render()
+  slope.render()
 })
 announce()
+
+// --- Concept library and moving between screens ---
+// The address ends in #library, #transform or #slope, so Back works and links can be shared.
+const VIEWS = ['library', 'transform', 'slope'] as const
+type View = (typeof VIEWS)[number]
+
+function updateCards(): void {
+  for (const sim of SIMS) {
+    const { score, answered } = savedScore(localStorage, sim)
+    document.querySelector(`#score-${sim}`)!.textContent =
+      answered === 0 ? 'Knowledge check: not started' : `Knowledge check: ${score} of ${CHECK_SET_SIZE} right`
+  }
+}
+
+function route(moveFocus: boolean): void {
+  const name = location.hash.slice(1)
+  const view: View = (VIEWS as readonly string[]).includes(name) ? (name as View) : 'library'
+  for (const v of VIEWS) document.querySelector<HTMLElement>(`#view-${v}`)!.hidden = v !== view
+  document.querySelectorAll<HTMLAnchorElement>('.site-nav a').forEach((link) => {
+    if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  })
+  // Canvases have no size while hidden, so draw them when their screen opens.
+  if (view === 'transform') render()
+  if (view === 'slope') slope.render()
+  if (view === 'library') updateCards()
+  // Move focus to the new screen's heading, so keyboard and screen reader users start there.
+  if (moveFocus) document.querySelector<HTMLElement>(`#view-${view} .view-title`)!.focus()
+}
+
+window.addEventListener('hashchange', () => route(true))
+route(false)
 
 // --- Hint ---
 // The AI is called only when the student presses Hint, or once by itself after
@@ -197,8 +303,25 @@ function restHintButton(): void {
 }
 
 // Asks for a hint (or takes the cached one) and shows it.
+// Said without the AI when the question is already solved or the curve matches.
+const MATCHED_MESSAGES = {
+  solved: "You've matched it! Press Next or pick another question for the next challenge.",
+  matches: 'Your curve matches the target! Press Check to score it.',
+}
+
 async function showHint(auto = false): Promise<void> {
   const request = currentRequest()
+
+  // Nothing left to hint, so no /api/hint call.
+  const state = quiz.matchState()
+  if (state === 'solved' || state === 'matches') {
+    hintBoxFrame.hidden = false
+    hintText.textContent = MATCHED_MESSAGES[state]
+    shownKey = hintKey(request)
+    markStaleHint()
+    return
+  }
+
   const result = await hints.ask(request, auto)
   if (!result) return // resting, and nothing cached for these values
   const { reply } = result
