@@ -844,6 +844,11 @@ a.button {
   font-weight: 700;
 }
 
+/* A wrong try: crossed out and tagged "(not this one)", so it does not rely on colour. */
+.kc-option.kc-tried .kc-label {
+  text-decoration: line-through;
+}
+
 .kc-actions {
   display: flex;
   flex-wrap: wrap;

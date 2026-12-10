@@ -1,7 +1,8 @@
 // Tests for the knowledge check (src/check.ts): predictions, scores, picked sets, saving.
 import { describe, it, expect } from 'vitest'
 import {
-  revealAnswer, checkScore, newCheckSet, questionsFor, loadCheckSet, saveCheckSet, savedScore, CHECK_SET_SIZE,
+  checkScore, newCheckSet, questionsFor, loadCheckSet, saveCheckSet, savedScore, CHECK_SET_SIZE,
+  noTries, tryPrediction, showAnswer, isRevealed, earnsPoint, feedbackText, type Tries,
 } from '../src/check.ts'
 import { CHECK_BANK } from '../src/questions.ts'
 import { slopeAt, FUNCTIONS, transform } from '../src/maths.ts'
@@ -51,60 +52,113 @@ describe('question banks', () => {
   })
 })
 
-describe('revealAnswer (predict first)', () => {
-  const q = CHECK_BANK.transform[0] // answer: "3 to the right"
+describe('predict first, with retries', () => {
+  const q = CHECK_BANK.slope[0] // slope of x² at 0: answer "0" (option 0)
+  const wrong1 = 1
+  const wrong2 = 2
+  const play = (...picks: (number | null)[]): Tries => picks.reduce<Tries>((t, c) => tryPrediction(q, t, c), noTries())
 
-  it('does not reveal anything before a prediction is picked', () => {
-    expect(revealAnswer(q, null)).toBeNull()
-    expect(revealAnswer(q, 7)).toBeNull()
-    expect(revealAnswer(q, 1.5)).toBeNull()
+  it('ignores a check with nothing picked, or an option that is not there', () => {
+    for (const bad of [null, 7, 1.5]) expect(tryPrediction(q, noTries(), bad)).toEqual(noTries())
   })
 
-  it('says right or wrong, and always explains why', () => {
-    const right = revealAnswer(q, 1)!
-    expect(right.correct).toBe(true)
-    expect(right.text).toContain('Why: ')
-    const wrong = revealAnswer(q, 0)!
-    expect(wrong.correct).toBe(false)
-    expect(wrong.text).toContain('The answer is "3 to the right"')
+  it('right on the first try: reveals the answer and the why, and scores a point', () => {
+    const t = play(q.answer)
+    expect(isRevealed(q, t)).toBe(true)
+    expect(earnsPoint(q, t)).toBe(true)
+    expect(feedbackText(q, t)).toBe(`Your prediction was right! Why: ${q.why}`)
+  })
+
+  it('wrong once: does not reveal the answer, gives the nudge, and lets them try again', () => {
+    const t = play(wrong1)
+    expect(isRevealed(q, t)).toBe(false)
+    const text = feedbackText(q, t)
+    expect(text).toBe(`Not quite. Try again. ${q.nudge}`)
+    expect(text).not.toContain(q.why)
+    expect(text).not.toContain(`"${q.options[q.answer]}"`)
+    expect(tryPrediction(q, t, wrong1)).toBe(t) // the same wrong option cannot be tried twice
+  })
+
+  it('right on the second try: reveals, but no point', () => {
+    const t = play(wrong1, q.answer)
+    expect(isRevealed(q, t)).toBe(true)
+    expect(earnsPoint(q, t)).toBe(false)
+    expect(feedbackText(q, t)).toBe(`Right, on try 2. Why: ${q.why}`)
+  })
+
+  it('two wrong tries: reveals the answer and the why, no point, no more tries', () => {
+    const t = play(wrong1, wrong2)
+    expect(isRevealed(q, t)).toBe(true)
+    expect(earnsPoint(q, t)).toBe(false)
+    expect(feedbackText(q, t)).toBe(`The answer is "${q.options[q.answer]}". Why: ${q.why}`)
+    expect(tryPrediction(q, t, q.answer)).toBe(t)
+  })
+
+  it('"Show answer" reveals without a point', () => {
+    const t = showAnswer(play(wrong1))
+    expect(isRevealed(q, t)).toBe(true)
+    expect(earnsPoint(q, t)).toBe(false)
+    expect(feedbackText(q, t)).toContain(`The answer is "${q.options[q.answer]}"`)
+  })
+
+  it('has a nudge for every question that never names the right option', () => {
+    for (const sim of ['transform', 'slope'] as const) {
+      for (const question of CHECK_BANK[sim]) {
+        expect(question.nudge.length, question.prompt).toBeGreaterThan(15)
+        expect(question.nudge.includes(question.options[question.answer]) && question.options[question.answer].length > 2, question.prompt).toBe(false)
+      }
+    }
   })
 })
 
 describe('picked sets, scores and saving', () => {
-  it('picks 4 different questions', () => {
+  it('picks 4 different questions with no tries yet', () => {
     for (let seed = 1; seed <= 50; seed++) {
       const set = newCheckSet('slope', seeded(seed))
       expect(set.ids).toHaveLength(CHECK_SET_SIZE)
       expect(new Set(set.ids).size).toBe(CHECK_SET_SIZE)
-      expect(set.choices).toEqual([null, null, null, null])
+      expect(set.tries).toEqual([noTries(), noTries(), noTries(), noTries()])
     }
   })
 
-  it('counts right answers only', () => {
+  it('scores 1 point only for right on the first try', () => {
     const set = newCheckSet('slope', seeded(5))
-    const answers = questionsFor('slope', set).map((q) => q.answer)
-    expect(checkScore('slope', { ...set, choices: answers })).toBe(4)
-    expect(checkScore('slope', { ...set, choices: [answers[0], null, (answers[2] + 1) % 4, answers[3]] })).toBe(2)
+    const qs = questionsFor('slope', set)
+    const other = (i: number) => (qs[i].answer + 1) % 4
+    const tries: Tries[] = [
+      { attempts: [qs[0].answer], shown: false }, // first try: 1 point
+      { attempts: [other(1), qs[1].answer], shown: false }, // second try: 0
+      { attempts: [other(2)], shown: true }, // Show answer: 0
+      noTries(), // not answered
+    ]
+    expect(checkScore('slope', { ...set, tries })).toBe(1)
   })
 
-  it('reloads the same set and answers, and keeps the two simulations separate', () => {
+  it('reloads the same set and tries, and keeps the two simulations separate', () => {
     const store = fakeStore()
-    const set = { ...newCheckSet('transform', seeded(11)), choices: [null, null, null, null] as (number | null)[] }
-    set.choices[0] = questionsFor('transform', set)[0].answer // one right answer
+    const base = newCheckSet('transform', seeded(11))
+    const q0 = questionsFor('transform', base)[0]
+    const set = { ...base, tries: [{ attempts: [q0.answer], shown: false }, ...base.tries.slice(1)] }
     saveCheckSet(store, 'transform', set)
     expect(loadCheckSet(store, 'transform', seeded(999))).toEqual(set)
     expect(savedScore(store, 'transform')).toEqual({ score: 1, answered: 1 })
     expect(savedScore(store, 'slope')).toEqual({ score: 0, answered: 0 })
 
-    const slope = newCheckSet('slope', seeded(12))
-    saveCheckSet(store, 'slope', slope)
+    saveCheckSet(store, 'slope', newCheckSet('slope', seeded(12)))
     expect(loadCheckSet(store, 'transform', seeded(999))).toEqual(set) // not overwritten
   })
 
   it('picks a new set when the saved one is broken', () => {
     const store = fakeStore()
-    for (const bad of ['{not json', '{"transform":{"ids":[1,1,2,3],"choices":[null,null,null,null]}}', '{"transform":{"ids":[1,2,3,40],"choices":[null,null,null,null]}}']) {
-      store.setItem('shape-shifter-check-v2', bad)
+    const t = '{"attempts":[],"shown":false}'
+    for (const bad of [
+      '{not json',
+      `{"transform":{"ids":[1,1,2,3],"tries":[${t},${t},${t},${t}]}}`, // repeated question
+      `{"transform":{"ids":[1,2,3,40],"tries":[${t},${t},${t},${t}]}}`, // not in the bank
+      `{"transform":{"ids":[1,2,3,4],"tries":[{"attempts":[9],"shown":false},${t},${t},${t}]}}`, // option 9
+      `{"transform":{"ids":[1,2,3,4],"tries":[{"attempts":[1,1],"shown":false},${t},${t},${t}]}}`, // same try twice
+    ]) {
+      store.setItem('shape-shifter-check-v3', bad)
       expect(loadCheckSet(store, 'transform', seeded(4))).toEqual(newCheckSet('transform', seeded(4)))
     }
   })

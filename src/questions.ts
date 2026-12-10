@@ -57,7 +57,8 @@ export interface CheckQuestion {
   prompt: string
   options: string[]
   answer: number // index of the right option
-  why: string
+  why: string // shown once the answer is revealed
+  nudge: string // shown after a wrong try: points at the idea, never names an option
   demo: Demo
 }
 
@@ -68,6 +69,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['3 to the left', '3 to the right', '3 up', 'It gets narrower'],
       answer: 1,
       why: 'x − c is 0 when x = c, so the lowest point moves to x = 3. Minus c inside the brackets moves the graph right.',
+      nudge: 'Ask where x − c becomes 0. That is where the lowest point sits.',
       demo: { f: 'square', params: t(1, 1, 3, 0) },
     },
     {
@@ -75,6 +77,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['It moves down by 1', 'It gets wider', 'It flips upside down', 'Nothing changes'],
       answer: 2,
       why: 'Every y value is multiplied by −1, so points above the x axis go below it. The graph flips.',
+      nudge: 'Think about what multiplying every y value by a negative number does.',
       demo: { f: 'square', params: t(-1, 1, 0, 0) },
     },
     {
@@ -82,6 +85,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['It repeats twice as often', 'It gets twice as tall', 'It moves 2 to the right', 'It moves 2 up'],
       answer: 0,
       why: 'sin(2x) finishes a full wave when 2x reaches 2π, which is at x = π. The wave length halves from about 6.28 to 3.14.',
+      nudge: 'With b = 2 the inside, 2x, changes twice as fast. What does that do to each wave?',
       demo: { f: 'sine', params: t(1, 2, 0, 0) },
     },
     {
@@ -89,6 +93,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['(−2, 0)', '(2, 0)', '(0, 2)', '(0, −2)'],
       answer: 3,
       why: 'd is added to every y value, so the whole graph moves down 2. The corner goes from (0, 0) to (0, −2).',
+      nudge: 'd is added to every y value. Which way does that move the corner?',
       demo: { f: 'abs', params: t(1, 1, 0, -2) },
     },
     {
@@ -96,6 +101,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['It moves up 4', 'It moves right 4', 'It gets 4 times taller', 'It moves down 4'],
       answer: 0,
       why: 'd is added to every y value, so every point of the graph moves up by 4.',
+      nudge: 'd is added to every y value of the graph.',
       demo: { f: 'square', params: t(1, 1, 0, 4) },
     },
     {
@@ -103,6 +109,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['It repeats 3 times as often', 'It moves up 3', 'It gets 3 times as tall', 'It moves right 3'],
       answer: 2,
       why: 'Every y value is multiplied by 3, so the peaks go from 1 to 3 and the troughs from −1 to −3.',
+      nudge: 'a multiplies every y value. What happens to the peaks?',
       demo: { f: 'sine', params: t(3, 1, 0, 0) },
     },
     {
@@ -110,6 +117,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['(2, 0)', '(−2, 0)', '(0, 2)', '(0, −2)'],
       answer: 1,
       why: '|x + 2| is 0 when x = −2, so the corner is at x = −2. Plus inside the bars moves the graph left.',
+      nudge: 'The corner is where the inside of the bars is 0.',
       demo: { f: 'abs', params: t(1, 1, -2, 0) },
     },
     {
@@ -117,6 +125,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['Narrower', 'Wider', 'Higher', 'Flipped'],
       answer: 1,
       why: 'With b = 0.5 you need x to be twice as big to get the same y, so the graph stretches sideways and looks wider.',
+      nudge: 'How big must x be for (0.5x)² to reach the same y as x²?',
       demo: { f: 'square', params: t(1, 0.5, 0, 0) },
     },
     {
@@ -124,6 +133,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['A flat line on the x axis', 'A V shape twice as tall', 'An upside-down V', 'Nothing changes'],
       answer: 0,
       why: 'Every y value is multiplied by 0, so every point lands on y = 0.',
+      nudge: 'What do you get when you multiply any number by 0?',
       demo: { f: 'abs', params: t(0, 1, 0, 0) },
     },
     {
@@ -131,6 +141,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['1 to the left', '1 up', '1 to the right', 'It gets taller'],
       answer: 2,
       why: 'x − c moves the whole wave right by c, just like it moves x² right.',
+      nudge: 'x − c moves every graph the same way. Think about what it does to x² first.',
       demo: { f: 'sine', params: t(1, 1, 1, 0) },
     },
     {
@@ -138,6 +149,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['(−1, 2)', '(1, −2)', '(2, 1)', '(1, 2)'],
       answer: 3,
       why: 'c = 1 moves it right 1, d = 2 moves it up 2, and a = −1 flips it, so the bottom becomes the top.',
+      nudge: 'c and d tell you where the turning point is. a = −1 only flips the graph.',
       demo: { f: 'square', params: t(-1, 1, 1, 2) },
     },
     {
@@ -145,6 +157,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['b from 1 to 2', 'c from 0 to 2', 'd from 0 to 2', 'a from 1 to −1'],
       answer: 0,
       why: '(2x)² = 4x², so y grows 4 times faster and the graph looks narrower. c and d only move it, and a = −1 flips it.',
+      nudge: 'Look for the number that changes how fast y grows, not where the graph sits.',
       demo: { f: 'square', params: t(1, 2, 0, 0) },
     },
   ],
@@ -154,6 +167,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['0', '1', '2', '−1'],
       answer: 0,
       why: 'The slope of x² is 2x, and 2 × 0 = 0. The bottom of the curve is flat for a moment.',
+      nudge: 'Use the slope formula 2x with x = 0.',
       demo: { f: 'square', x: 0 },
     },
     {
@@ -161,6 +175,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['It stays the same', 'It gets bigger, from 2 to 6', 'It gets smaller', 'It becomes negative'],
       answer: 1,
       why: 'The slope is 2x, so it grows as x grows. The curve gets steeper the further you go from 0.',
+      nudge: 'Work out the slope formula 2x at x = 1 and at x = 3.',
       demo: { f: 'square', x: 3 },
     },
     {
@@ -168,6 +183,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['Where the wave crosses its middle line', 'Everywhere', 'At the top and bottom of the wave', 'Nowhere'],
       answer: 2,
       why: 'At a peak the wave stops going up and starts going down, so for a moment it is flat. The slope cos x is 0 there.',
+      nudge: 'Where is the wave going neither up nor down?',
       demo: { f: 'sine', x: 1.5708 }, // π/2 to 4 decimals: the top of the wave
     },
     {
@@ -175,6 +191,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['2', '4', '0', '1'],
       answer: 3,
       why: 'Right of 0, |x| is the straight line y = x. It goes up 1 for every 1 across, and a straight line has the same slope everywhere.',
+      nudge: 'Right of 0, |x| is a straight line. How much does it rise for each step to the right?',
       demo: { f: 'abs', x: 2 },
     },
     {
@@ -182,6 +199,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['4', '−4', '−2', '0'],
       answer: 1,
       why: 'The slope is 2x = 2 × (−2) = −4. Left of 0 the curve goes down, so the slope is negative.',
+      nudge: 'Use the slope formula 2x with x = −2. Is the curve going up or down there?',
       demo: { f: 'square', x: -2 },
     },
     {
@@ -189,6 +207,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['0', '−1', '1', 'π'],
       answer: 2,
       why: 'The slope of sin x is cos x, and cos 0 = 1. The wave rises most steeply where it crosses its middle line.',
+      nudge: 'The slope of sin x is cos x. What is cos 0?',
       demo: { f: 'sine', x: 0 },
     },
     {
@@ -196,6 +215,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['−1', '−3', '3', '0'],
       answer: 0,
       why: 'Left of 0, |x| is the line y = −x, which goes down 1 for every 1 across.',
+      nudge: 'Left of 0, |x| is a straight line going down. How steep is it?',
       demo: { f: 'abs', x: -3 },
     },
     {
@@ -203,6 +223,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['0', '1', '−1', 'There is no single slope'],
       answer: 3,
       why: 'The graph has a sharp corner at 0. From the left the slope is −1 and from the right it is 1, so there is no single slope.',
+      nudge: 'Compare the slope just left of 0 with the slope just right of 0.',
       demo: { f: 'abs', x: 0 },
     },
     {
@@ -210,6 +231,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['x = 2', 'x = 1', 'x = 4', 'x = 0'],
       answer: 1,
       why: 'The slope is 2x, and 2x = 2 when x = 1.',
+      nudge: 'The slope is 2x. Which x makes 2x equal to 2?',
       demo: { f: 'square', x: 1 },
     },
     {
@@ -217,6 +239,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['1', '0', '−1', '3.14'],
       answer: 2,
       why: 'cos π = −1. The wave crosses its middle line going down there, as steeply as it can.',
+      nudge: 'The slope of sin x is cos x. What is cos π?',
       demo: { f: 'sine', x: 3.1416 }, // π to 4 decimals
     },
     {
@@ -224,6 +247,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['1.5', '2.25', '3', '0'],
       answer: 2,
       why: 'The tangent line has the same slope as the curve at that point: 2 × 1.5 = 3.',
+      nudge: 'The tangent line has the same slope as the curve at that point. Use the slope formula 2x.',
       demo: { f: 'square', x: 1.5 },
     },
     {
@@ -231,6 +255,7 @@ export const CHECK_BANK: Record<SimId, CheckQuestion[]> = {
       options: ['Both 6', '6 and −6', 'Both 0', '9 and −9'],
       answer: 1,
       why: '2 × 3 = 6 and 2 × (−3) = −6. The curve is a mirror image, so the slopes have the same size but opposite signs.',
+      nudge: 'Use the slope formula 2x at both points, and watch the sign.',
       demo: { f: 'square', x: -3 },
     },
   ],
