@@ -208,6 +208,43 @@ export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colo
   }
 }
 
+// Poles and domain edges can sit between two pixel columns. When two neighbours change sign, or one
+// is undefined, the interval is halved up to MAX_BISECT times to see what is really there.
+// All the extra evaluations of one curve share one budget, so a frame stays fast.
+export const MAX_BISECT = 8 // halvings of one interval
+export const EXTRA_EVALS_MAX = 1200 // extra evaluations of fn for one curve in one frame
+
+// True when f has a pole between xa and xb, whose samples ya and yb differ in sign. It halves the interval
+// and keeps the half where the sign still flips. A zero crossing makes |f| shrink there, a pole makes it grow.
+// `spend` takes one evaluation from the budget and says false when it is used up.
+export function polesBetween(fn: Fn, xa: number, ya: number, xb: number, yb: number, spend: () => boolean): boolean {
+  const before = Math.max(Math.abs(ya), Math.abs(yb))
+  let la = xa, lb = xb, fa = ya, fb = yb
+  for (let i = 0; i < MAX_BISECT; i++) {
+    if (!spend()) return false // no budget: join, as before
+    const m = (la + lb) / 2
+    const fm = fn(m)
+    if (!Number.isFinite(fm)) return true // the function is undefined in between
+    if (fm === 0) return false // an exact zero: a crossing
+    if (Math.sign(fa) * Math.sign(fm) < 0) { lb = m; fb = fm } else { la = m; fa = fm }
+  }
+  return Math.max(Math.abs(fa), Math.abs(fb)) > before
+}
+
+// The last x between a defined x (xGood) and an undefined x (xBad) where fn is still finite.
+function edgeBetween(fn: Fn, xGood: number, xBad: number, spend: () => boolean): { x: number; y: number } | null {
+  let lo = xGood
+  let hi = xBad
+  let y = fn(xGood)
+  for (let i = 0; i < MAX_BISECT; i++) {
+    if (!spend()) break
+    const m = (lo + hi) / 2
+    const fm = fn(m)
+    if (Number.isFinite(fm)) { lo = m; y = fm } else hi = m
+  }
+  return lo === xGood ? null : { x: lo, y }
+}
+
 // Samples one function at every screen pixel column and returns the pieces to
 // draw, as lists of screen points. A new piece starts after any undefined or
 // infinite value and across a pole, so no line is ever drawn over a gap.
@@ -219,26 +256,45 @@ export function curveSegments(fn: Fn, view: View, w: number, h: number): Array<A
   const toY = (y: number) => ((top - y) / (2 * halfY)) * h
   const segments: Array<Array<[number, number]>> = []
   let current: Array<[number, number]> | null = null
+  let lastX = 0 // world x of the previous column
   let lastY = 0 // world y of the previous point
   let lastRaw = 0 // screen y of the previous point, before clamping
+  let lastOk = false // was the previous column defined?
+  let budget = EXTRA_EVALS_MAX
+  const spend = () => budget-- > 0
+  const screen = (x: number, y: number): [number, number] => [toX(x), clamp(toY(y), -h, 2 * h)]
   for (let px = 0; px <= w; px++) {
     const x = left + (px / w) * 2 * view.half // screen column back to world x
     const y = fn(x)
     if (!Number.isFinite(y)) {
+      if (lastOk && current) {
+        const edge = edgeBetween(fn, lastX, x, spend) // run the curve up to the edge of its domain
+        if (edge) current.push(screen(edge.x, edge.y))
+      }
       current = null // skip bad points and lift the pen
+      lastOk = false
+      lastX = x
       continue
     }
     const rawY = toY(y)
     if (current && (breakBetween(lastRaw, rawY, h) || poleBetween(lastY, y, lastRaw, rawY, h))) current = null
+    else if (current && Math.sign(lastY) * Math.sign(y) < 0 && polesBetween(fn, lastX, lastY, x, y, spend)) current = null
     // Keep far-off points near the canvas, so very steep curves still draw cleanly.
-    const point: [number, number] = [toX(x), clamp(rawY, -h, 2 * h)]
+    const point = screen(x, y)
     if (current) current.push(point)
     else {
-      current = [point]
+      current = []
+      if (!lastOk && px > 0) {
+        const edge = edgeBetween(fn, x, lastX, spend) // start at the edge of the domain
+        if (edge) current.push(screen(edge.x, edge.y))
+      }
+      current.push(point)
       segments.push(current)
     }
+    lastX = x
     lastY = y
     lastRaw = rawY
+    lastOk = true
   }
   return segments
 }
