@@ -1,3 +1,4 @@
+import { storage } from './storage.ts'
 // theme.ts: light or dark theme. Starts from the device setting, and the
 // student's own choice (saved in localStorage) wins after that.
 // The top half is pure logic, tested in tests/theme.test.ts.
@@ -41,7 +42,7 @@ const SUN = `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width
 // `onChange` runs after every change, so main.ts can redraw the canvas.
 export function setupThemeToggle(button: HTMLButtonElement, onChange: (theme: Theme) => void): void {
   const device = window.matchMedia('(prefers-color-scheme: dark)')
-  let theme = initialTheme(localStorage, device.matches)
+  let theme = initialTheme(storage, device.matches)
 
   function apply(): void {
     document.documentElement.dataset.theme = theme
@@ -53,13 +54,13 @@ export function setupThemeToggle(button: HTMLButtonElement, onChange: (theme: Th
 
   button.addEventListener('click', () => {
     theme = theme === 'dark' ? 'light' : 'dark'
-    saveTheme(localStorage, theme)
+    saveTheme(storage, theme)
     apply()
   })
 
   // If the student never chose, follow the device when it switches (e.g. at sunset).
   device.addEventListener('change', (event) => {
-    if (savedTheme(localStorage) !== null) return
+    if (savedTheme(storage) !== null) return
     theme = event.matches ? 'dark' : 'light'
     apply()
   })
