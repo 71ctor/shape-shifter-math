@@ -24,6 +24,7 @@ const X_LIMIT = 100
 export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, store: ExplorerStore = createExplorerState('x^2')) {
   root.innerHTML = `
     <div class="explorer-grid">
+          <section class="panel ex-input" aria-label="Function input"><div id="explorer-input-box"></div></section>
       <div class="explorer-graphs">
         <section class="graph-panel" aria-labelledby="explorer-f-title">
           <p id="explorer-f-title" class="explorer-graph-title">Function <span class="notation" id="explorer-f-text"></span></p>
@@ -46,8 +47,6 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           <div class="view-controls" id="explorer-view" role="group" aria-label="Graph view"></div>
         </div>
       </div>
-      <div class="explorer-side">
-        <section class="panel ex-input" aria-label="Function input"><div id="explorer-input-box"></div></section>
         <section class="panel ex-params" aria-label="Parameters"><div id="explorer-params"></div></section>
         <section class="panel ex-read" aria-labelledby="explorer-read-title">
           <h3 id="explorer-read-title" class="explorer-h">At the selected point</h3>
@@ -75,7 +74,6 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           <ul id="explorer-related" class="explorer-related"></ul>
           <button id="explorer-reset" class="explorer-reset" type="button">Reset the explorer</button>
         </section>
-      </div>
     </div>
   `
   const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!
