@@ -1,17 +1,22 @@
 // learn.ts: the guided Learn view. Every word of the lesson comes from a Concept (src/content), none is
 // written here. lessonSteps and checkAnswer are pure; createLearn is the page. Each step names a scene
 // (a function and a selected x) and the live graph and readout show it, using the same engine as the Explorer.
-import { STEP_KEYS, type Concept, type StepKey } from '../content/schema.ts'
+import { STEP_KEYS, type Concept, type StepKey, type Exercise, type Rule } from '../content/schema.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, viewModel } from './readout.ts'
 import { skipLink } from './skip.ts'
 import { startPractice, submit, reveal, next, scoreLine, NO_SLOPE, MAX_TRIES, type PracticeState } from './practice.ts'
 import { describeStep } from './announce.ts'
+import { integrationModel, paintRects } from './integration.ts'
 import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
 
-export interface Scene {
-  expression: string
-  x: number
+// What the graph shows on one step: a point and tangent (slope lessons) or rectangles (area lessons).
+export type Scene =
+  | { kind: 'slope'; expression: string; x: number }
+  | { kind: 'area'; expression: string; a: number; b: number; n: number; rule: Rule }
+
+export function sceneOfExercise(e: Exercise): Scene {
+  return e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : { kind: 'slope', expression: e.expression, x: e.x0 }
 }
 
 export interface LessonStep {
@@ -25,7 +30,10 @@ export interface LessonStep {
 
 // Builds the steps in teaching order from the concept data.
 export function lessonSteps(concept: Concept): LessonStep[] {
-  const base: Scene = { expression: concept.visualisation.expression, x: concept.visualisation.selectedX }
+  const v = concept.visualisation
+  const base: Scene = v.kind === 'riemann-sum'
+    ? { kind: 'area', expression: v.expression, a: v.a, b: v.b, n: v.n, rule: v.rule }
+    : { kind: 'slope', expression: v.expression, x: v.selectedX }
   return STEP_KEYS.map((key) => {
     const step = concept.explanation[key]
     let scene = base
@@ -37,13 +45,12 @@ export function lessonSteps(concept: Concept): LessonStep[] {
     }
     if (key === 'workedExample') {
       const e = concept.workedExamples[0]
-      scene = { expression: e.expression, x: e.x0 }
+      scene = e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : { kind: 'slope', expression: e.expression, x: e.x0 }
       extras.push(e.title, ...e.steps)
     }
     if (key === 'application') extras.push(...concept.applications.map((a) => `${a.title}: ${a.text}`))
     if (key === 'practice') {
-      const e = concept.exercises[0]
-      scene = { expression: e.expression, x: e.x0 }
+      scene = sceneOfExercise(concept.exercises[0])
       exerciseIndex = 0
     }
     return { key, heading: step.title, paragraphs: step.text, scene, extras, exerciseIndex }
@@ -58,14 +65,19 @@ export interface LearnColors {
   tangent: string
 }
 
-export function createLearn(root: HTMLElement, concept: Concept, colors: () => LearnColors) {
-  const steps = lessonSteps(concept)
+export function createLearn(root: HTMLElement, concepts: readonly Concept[], colors: () => LearnColors) {
+  let concept: Concept = concepts[0]
+  let steps = lessonSteps(concept)
   let index = 0
+  let area: Extract<Scene, { kind: 'area' }> | null = null
   const store: ExplorerStore = createExplorerState(steps[0].scene.expression)
 
   root.innerHTML = `
     <div class="explorer-grid learn">
       <section class="panel ex-input" aria-labelledby="learn-heading">
+        <label class="explorer-label" for="learn-lesson">Lesson</label>
+        <select id="learn-lesson" class="value-box">${concepts.map((c, i) => `<option value="${i}">${c.title}</option>`).join('')}</select>
+        <p id="learn-prereq" class="explorer-hint" hidden></p>
         <p id="learn-progress" class="explorer-label"></p>
         <p id="learn-live" class="sr-only" role="status" aria-live="polite"></p>
         <h3 id="learn-heading" tabindex="-1"></h3>
@@ -113,8 +125,7 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     const answered = round.phase === 'answered'
     const e = concept.exercises[Math.min(round.index, concept.exercises.length - 1)]
     // The graph shows the exercise, so the learner can look at the curve while answering.
-    store.setExpression(e.expression)
-    store.setSelectedX(e.x0)
+    setScene(sceneOfExercise(e))
     render()
     q('#learn-practice-progress').textContent = done ? 'Practice finished' : `Exercise ${round.index + 1} of ${concept.exercises.length}. Try ${Math.min(round.tries + 1, MAX_TRIES)} of ${MAX_TRIES}.`
     q('#learn-prompt').textContent = done ? 'Your answer' : e.prompt
@@ -122,6 +133,7 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     input.disabled = answered || done
     for (const id of ['#learn-check', '#learn-noslope', '#learn-reveal']) q<HTMLButtonElement>(id).disabled = answered || done
     q('#learn-practice-buttons').hidden = done
+    q<HTMLButtonElement>('#learn-noslope').hidden = e.kind === 'area'
     input.hidden = done
     q('#learn-prompt').hidden = done
     q('#learn-feedback').textContent = round.feedback
@@ -136,11 +148,27 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     if (focus === 'score') scoreEl.focus()
   }
 
+  function setScene(scene: Scene): void {
+    store.setExpression(scene.expression)
+    if (scene.kind === 'slope') {
+      area = null
+      store.setSelectedX(scene.x)
+    } else area = scene
+  }
+
   function show(i: number, moveFocus: boolean): void {
     index = Math.min(steps.length - 1, Math.max(0, i))
     const step = steps[index]
-    store.setExpression(step.scene.expression)
-    store.setSelectedX(step.scene.x)
+    setScene(step.scene)
+    const prereq = concept.prerequisites.map((id) => concepts.findIndex((c) => c.id === id)).find((i) => i >= 0)
+    const note = q('#learn-prereq')
+    note.hidden = prereq === undefined
+    if (prereq !== undefined) {
+      note.textContent = `This lesson builds on ${concepts[prereq].topic ?? concepts[prereq].title}. `
+      const link = Object.assign(document.createElement('button'), { type: 'button', className: 'link-btn', textContent: `Open ${concepts[prereq].title}` })
+      link.addEventListener('click', () => pick(prereq))
+      note.append(link)
+    }
     q('#learn-progress').textContent = `Step ${index + 1} of ${steps.length}`
     q('#learn-heading').textContent = step.heading
     q('#learn-live').textContent = describeStep(index, steps.length, step.heading)
@@ -158,7 +186,22 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     if (moveFocus) q('#learn-heading').focus()
   }
 
+  function renderArea(a: Extract<Scene, { kind: 'area' }>): void {
+    const c = colors()
+    const model = integrationModel({ text: a.expression, a: a.a, b: a.b, n: a.n, rule: a.rule })
+    q('#learn-f').textContent = `f(x) = ${a.expression}`
+    q('#learn-slope').textContent = model.ok ? model.sumText : model.message
+    q('#learn-tangent').textContent = model.ok ? model.exactText : ''
+    const curves: Curve[] = model.ok ? [{ fn: model.fn, color: c.f, width: 3 }] : []
+    drawGraph(canvas, curves, c.graph, [], DEFAULT_VIEW)
+    const w = canvas.clientWidth
+    const h = canvas.clientHeight
+    if (model.ok && w > 0 && h > 0) paintRects(canvas.getContext('2d')!, model.rects, DEFAULT_VIEW, w, h, c.tangent, c.tangent)
+    canvas.setAttribute('aria-label', model.ok ? model.description : 'Graph for this step')
+  }
+
   function render(): void {
+    if (area) return renderArea(area)
     const s = store.getState()
     const m = viewModel(s, 'slope')
     const spec = drawSpec(s)
@@ -173,6 +216,13 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     canvas.setAttribute('aria-label', m.topLabel)
   }
 
+  function pick(i: number): void {
+    concept = concepts[i]
+    steps = lessonSteps(concept)
+    q<HTMLSelectElement>('#learn-lesson').value = String(i)
+    show(0, true)
+  }
+  q<HTMLSelectElement>('#learn-lesson').addEventListener('change', () => pick(Number(q<HTMLSelectElement>('#learn-lesson').value)))
   q('#learn-next').addEventListener('click', () => show(index + 1, true))
   q('#learn-back').addEventListener('click', () => show(index - 1, true))
   root.addEventListener('keydown', (e) => {
