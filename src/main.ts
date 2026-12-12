@@ -11,6 +11,8 @@ import { createSlopeSim } from './slope.ts'
 import { createGraphLab } from './lab/ui.ts'
 import { createExplorer } from './explorer/view.ts'
 import { createIntegration } from './explorer/integration.ts'
+import { createLearn } from './explorer/learn.ts'
+import { getConcept } from './content/index.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -24,6 +26,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <a href="#lab">Graph Lab</a>
       <a href="#explorer">Explorer</a>
       <a href="#integration">Integration</a>
+      <a href="#learn">Learn</a>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
@@ -117,6 +120,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <section id="view-integration" class="view" aria-labelledby="integration-title" hidden>
     <h2 id="integration-title" class="view-title" tabindex="-1">Integration <span class="level">Area under a curve</span></h2>
     <div id="integration"></div>
+  </section>
+  <section id="view-learn" class="view" aria-labelledby="learn-title" hidden>
+    <h2 id="learn-title" class="view-title" tabindex="-1">Learn <span class="level">The derivative, step by step</span></h2>
+    <div id="learn"></div>
   </section>
   </main>
 `
@@ -230,6 +237,13 @@ const integration = createIntegration(document.querySelector('#integration')!, (
   return { graph: colors.graph, f: v('--curve-mine'), area: v('--curve-start') }
 })
 
+// --- Learn ---
+const learn = createLearn(document.querySelector('#learn')!, getConcept('derivative')!, () => {
+  const css = getComputedStyle(document.documentElement)
+  const v = (name: string) => css.getPropertyValue(name).trim()
+  return { graph: colors.graph, f: v('--curve-mine'), tangent: v('--curve-target') }
+})
+
 // Sets light or dark (device setting first, then the saved choice) and redraws.
 // --- Simulation 2 and the knowledge checks ---
 const slope = createSlopeSim(document.querySelector('#slope-sim')!, () => colors)
@@ -265,12 +279,13 @@ setupThemeToggle(document.querySelector('#theme-toggle')!, () => {
   lab.render()
   explorer.render()
   integration.render()
+  learn.render()
 })
 announce()
 
 // --- Concept library and moving between screens ---
 // The address ends in #library, #transform or #slope, so Back works and links can be shared.
-const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer', 'integration'] as const
+const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer', 'integration', 'learn'] as const
 type View = (typeof VIEWS)[number]
 
 function updateCards(): void {
@@ -295,6 +310,7 @@ function route(moveFocus: boolean): void {
   if (view === 'lab') lab.render()
   if (view === 'explorer') explorer.render()
   if (view === 'integration') integration.render()
+  if (view === 'learn') learn.render()
   if (view === 'library') updateCards()
   // Move focus to the new screen's heading, so keyboard and screen reader users start there.
   if (moveFocus) document.querySelector<HTMLElement>(`#view-${view} .view-title`)!.focus()
