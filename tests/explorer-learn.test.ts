@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { lessonSteps, checkAnswer } from '../src/explorer/learn.ts'
+import { readFileSync } from 'node:fs'
+import { lessonSteps, checkAnswer, parseAnswer } from '../src/explorer/learn.ts'
 import { derivative } from '../src/content/concepts/derivative.ts'
 import { STEP_KEYS } from '../src/content/schema.ts'
 import { createExplorerState } from '../src/explorer/state.ts'
@@ -64,11 +65,47 @@ describe('checkAnswer uses the engine', () => {
   it('accepts the minus sign and a decimal comma, and asks for a number otherwise', () => {
     expect(checkAnswer(derivative, 0, '−4')).toMatchObject({ correct: true })
     expect(checkAnswer(derivative, 0, '-4.0')).toMatchObject({ correct: true })
-    for (const bad of ['', 'abc', '4x', '--4', '1/2']) expect(checkAnswer(derivative, 0, bad).ok, bad).toBe(false)
+    for (const bad of ['', 'abc', '4x', '1/0', 'x/2', '2 +', '= 3']) expect(checkAnswer(derivative, 0, bad).ok, bad).toBe(false)
   })
   it('a wrong answer gets the hint, not the answer', () => {
     const r = checkAnswer(derivative, 0, '5')
     expect(r).toMatchObject({ ok: true, correct: false })
     if (r.ok) expect(r.message).toContain(derivative.exercises[0].hint)
+  })
+})
+
+describe('fractions and expressions as answers', () => {
+  const half = { ...derivative, exercises: [{ prompt: 'p', expression: 'x^2', x0: 0.25, answer: 0.5, hint: 'Double x.' }] }
+  const quarter = { ...derivative, exercises: [{ prompt: 'p', expression: 'sin(x)', x0: Math.PI / 4, answer: 0.7071, hint: 'cos(x).' }] }
+  it('1/2, 0.5, 2/4 and -(-1/2) are all accepted when the slope is 0.5', () => {
+    for (const t of ['1/2', '0.5', '2/4', '.5', '0,5', '-(-1/2)', '1/4+1/4']) expect(checkAnswer(half, 0, t), t).toMatchObject({ ok: true, correct: true })
+  })
+  it('wrong fractions are marked wrong, not rejected', () => {
+    for (const t of ['1/3', '2/3', '-1/2']) expect(checkAnswer(half, 0, t), t).toMatchObject({ ok: true, correct: false })
+  })
+  it('sqrt(2)/2 is accepted for cos at pi/4', () => {
+    expect(checkAnswer(quarter, 0, 'sqrt(2)/2')).toMatchObject({ ok: true, correct: true })
+    expect(checkAnswer(quarter, 0, '1/sqrt(2)')).toMatchObject({ ok: true, correct: true })
+    expect(checkAnswer(quarter, 0, 'cos(pi/4)')).toMatchObject({ ok: true, correct: true })
+    expect(checkAnswer(quarter, 0, 'sqrt(3)/2')).toMatchObject({ ok: true, correct: false })
+  })
+  it('a rounded decimal with at least 3 places is accepted, with fewer is not', () => {
+    expect(checkAnswer(quarter, 0, '0.707')).toMatchObject({ correct: true })
+    expect(checkAnswer(quarter, 0, '0.7071')).toMatchObject({ correct: true })
+    expect(checkAnswer(quarter, 0, '0.71')).toMatchObject({ correct: false })
+    expect(checkAnswer(quarter, 0, '0.708')).toMatchObject({ correct: false })
+    expect(checkAnswer(quarter, 0, '1')).toMatchObject({ correct: false })
+  })
+  it('an answer with x gives the clear message', () => {
+    expect(parseAnswer('x/2')).toEqual({ ok: false, message: 'Type a number, not an expression with x.' })
+    expect(parseAnswer('2x')).toMatchObject({ ok: false })
+    expect(parseAnswer('y')).toMatchObject({ ok: false, message: expect.stringContaining('not an expression with y') })
+  })
+  it('text that does not parse, or has no value, gives the hint', () => {
+    for (const t of ['', '1/', '(', '1/0', 'ln(0)', 'x = 2']) expect(parseAnswer(t), t).toMatchObject({ ok: false })
+  })
+  it('never evaluates code', () => {
+    for (const t of ['alert(1)', 'process.exit()', '1;2', 'constructor', "__proto__"]) expect(parseAnswer(t).ok, t).toBe(false)
+    expect(readFileSync('src/explorer/learn.ts', 'utf8')).not.toMatch(/\beval\s*\(|new Function/)
   })
 })
