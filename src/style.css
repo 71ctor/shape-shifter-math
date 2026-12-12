@@ -1119,3 +1119,97 @@ a.button {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   cursor: pointer;
 }
+
+/* ---------- Explorer: graphs, readout, explanation ---------- */
+
+.explorer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .explorer-grid {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
+
+.explorer-graphs,
+.explorer-side {
+  display: grid;
+  gap: var(--s5);
+}
+
+.explorer-graphs .graph-panel canvas {
+  aspect-ratio: 16 / 9;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.explorer-graph-title {
+  margin: 0 0 var(--s2);
+  font-weight: 700;
+}
+
+.explorer-graph-title .notation {
+  margin-left: var(--s2);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-weight: 400;
+}
+
+.explorer-plain {
+  margin: 0 0 var(--s2);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.legend-line {
+  flex: none;
+}
+
+.explorer-h {
+  margin: 0 0 var(--s3);
+}
+
+.explorer-readout {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+}
+
+.explorer-readout div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.explorer-readout dt {
+  color: var(--muted);
+}
+
+.explorer-readout dd {
+  margin: 0;
+  font-weight: 700;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+.explorer-note {
+  margin: var(--s3) 0 0;
+}
+
+.explorer-select {
+  width: 100%;
+}
+
+.explorer-explain {
+  margin-top: var(--s3);
+}
+
+.explorer-explain p {
+  margin: 0 0 var(--s2);
+}
+
+.explorer-explain-title {
+  font-weight: 700;
+}

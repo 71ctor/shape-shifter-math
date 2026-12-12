@@ -19,6 +19,7 @@ export interface Point {
   x: number
   y: number
   color: string
+  shape?: 'circle' | 'square' // default circle; a square lets a second marker differ by shape, not only colour
 }
 
 // Colours for the parts of the graph that are not curves.
@@ -178,7 +179,8 @@ export function drawGraph(
   // Dots: filled circles with a ring in the background colour, so they stand out.
   for (const p of points) {
     ctx.beginPath()
-    ctx.arc(toX(p.x), toY(p.y), 7, 0, 2 * Math.PI)
+    if (p.shape === 'square') ctx.rect(toX(p.x) - 7, toY(p.y) - 7, 14, 14)
+    else ctx.arc(toX(p.x), toY(p.y), 7, 0, 2 * Math.PI)
     ctx.fillStyle = p.color
     ctx.fill()
     ctx.lineWidth = 2
