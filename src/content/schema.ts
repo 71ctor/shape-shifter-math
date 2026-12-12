@@ -54,8 +54,9 @@ export interface Exercise {
   prompt: string
   expression: string
   x0: number
-  answer: number // the slope at x0
+  answer: number // the slope at x0 (0 when noSlope is true)
   hint: string
+  noSlope?: boolean // true when the point has no slope (a corner, a gap): the answer is the "No slope here" button
 }
 
 export interface Application {
@@ -149,7 +150,7 @@ export function validateConcept(input: unknown, knownIds: readonly string[] = CA
   )
   need(
     Array.isArray(c.exercises) && c.exercises.length >= 1 &&
-      c.exercises.every((e) => isObject(e) && isString(e.prompt) && isString(e.expression) && isNumber(e.x0) && isNumber(e.answer) && isString(e.hint)),
+      c.exercises.every((e) => isObject(e) && isString(e.prompt) && isString(e.expression) && isNumber(e.x0) && isNumber(e.answer) && isString(e.hint) && (e.noSlope === undefined || typeof e.noSlope === 'boolean')),
     'exercises need at least one exercise with prompt, expression, x0, answer and hint.',
   )
   need(Array.isArray(c.applications) && c.applications.length >= 1 && c.applications.every((a) => isObject(a) && isString(a.title) && isString(a.text)), 'applications need at least one entry with title and text.')
