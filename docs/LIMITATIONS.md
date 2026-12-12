@@ -96,3 +96,9 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * On the graphs g uses long dashes and a triangle marker (f is solid with a round point, f′ has a square marker), so it differs by pattern and shape, not only colour. g and g′ reuse the existing theme colours, so the contrast tests still cover them.
 * The sentence compares f′ and g′ at the selected x. Slopes within 1e-9 (relative) count as the same. With mixed signs it says which one is rising, falling or flat, and with equal signs which is faster by size. Parameter sliders and the secant apply to f only.
 * The g box is not part of the screen reader live summary. Not checked: phone layout.
+
+## Second derivative
+
+* f″ (`src/explorer/second.ts`) is the exact derivative of the exact f′, using the same `derivative` function twice. It is never a numerical second difference. It is computed once for each f′ tree and remembered, so moving the point only evaluates it.
+* "f″ = 0" is decided by a tolerance of 1e-9 (ZERO). To say whether a zero is an inflection point, f″ is looked at 0.001 (relative, at least 0.001) to each side of x. This only picks the sentence; it is not used for any value shown. If f″ is 0 on both sides, or one side has no value, the text says only that a change of sign is needed.
+* Only the second derivative exists; no third or higher. It is not part of the screen reader live summary (the graph label includes the explanation). Not checked: phone layout of the third graph.
