@@ -1,7 +1,8 @@
 // learn.ts: the guided Learn view. Every word of the lesson comes from a Concept (src/content), none is
 // written here. lessonSteps and checkAnswer are pure; createLearn is the page. Each step names a scene
 // (a function and a selected x) and the live graph and readout show it, using the same engine as the Explorer.
-import { STEP_KEYS, type Concept, type StepKey, type Exercise, type Rule } from '../content/schema.ts'
+import { keyPoints, KEY_SHORT } from '../engine/keypoints.ts'
+import { STEP_KEYS, type GraphWindow, type Concept, type StepKey, type Exercise, type Rule } from '../content/schema.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, viewModel } from './readout.ts'
 import { skipLink } from './skip.ts'
@@ -16,12 +17,13 @@ import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } fro
 
 // What the graph shows on one step: a point and tangent (slope lessons) or rectangles (area lessons).
 export type Scene =
-  | { kind: 'slope'; expression: string; x: number }
+  | { kind: 'slope'; expression: string; x: number; window?: GraphWindow; keys?: boolean }
   | { kind: 'area'; expression: string; a: number; b: number; n: number; rule: Rule }
   | { kind: 'limit'; expression: string; a: number }
 
 export function sceneOfExercise(e: Exercise): Scene {
   if (e.kind === 'limit') return { kind: 'limit', expression: e.expression, a: e.a }
+  if (e.kind === 'optimum') return { kind: 'slope', expression: e.expression, x: e.window.cx - e.window.half / 2, window: e.window, keys: true }
   return e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : { kind: 'slope', expression: e.expression, x: e.x0 }
 }
 
@@ -39,7 +41,7 @@ export function lessonSteps(concept: Concept): LessonStep[] {
   const v = concept.visualisation
   const base: Scene = v.kind === 'riemann-sum'
     ? { kind: 'area', expression: v.expression, a: v.a, b: v.b, n: v.n, rule: v.rule }
-    : v.kind === 'limit' ? { kind: 'limit', expression: v.expression, a: v.a } : { kind: 'slope', expression: v.expression, x: v.selectedX }
+    : v.kind === 'limit' ? { kind: 'limit', expression: v.expression, a: v.a } : { kind: 'slope', expression: v.expression, x: v.selectedX, window: v.window, keys: v.keys }
   return STEP_KEYS.map((key) => {
     const step = concept.explanation[key]
     let scene = base
@@ -51,7 +53,7 @@ export function lessonSteps(concept: Concept): LessonStep[] {
     }
     if (key === 'workedExample') {
       const e = concept.workedExamples[0]
-      scene = e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : e.kind === 'limit' ? { kind: 'limit', expression: e.expression, a: e.a } : { kind: 'slope', expression: e.expression, x: e.x0 }
+      scene = e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : e.kind === 'limit' ? { kind: 'limit', expression: e.expression, a: e.a } : { kind: 'slope', expression: e.expression, x: e.x0, window: e.window, keys: e.keys }
       extras.push(e.title, ...e.steps)
     }
     if (key === 'application') extras.push(...concept.applications.map((a) => `${a.title}: ${a.text}`))
@@ -76,6 +78,7 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
   let concept: Concept = concepts[0]
   let steps = lessonSteps(concept)
   let index = 0
+  let slopeScene: Extract<Scene, { kind: 'slope' }> | null = null
   let area: Extract<Scene, { kind: 'area' }> | null = null
   let limit: Extract<Scene, { kind: 'limit' }> | null = null
   const store: ExplorerStore = createExplorerState(steps[0].scene.expression)
@@ -143,7 +146,7 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     for (const id of ['#learn-check', '#learn-noslope', '#learn-reveal']) q<HTMLButtonElement>(id).disabled = answered || done
     q('#learn-practice-buttons').hidden = done
     const noButton = q<HTMLButtonElement>('#learn-noslope')
-    noButton.hidden = e.kind === 'area'
+    noButton.hidden = e.kind === 'area' || e.kind === 'optimum'
     noButton.textContent = e.kind === 'limit' ? 'No limit here' : 'No slope here'
     input.hidden = done
     q('#learn-prompt').hidden = done
@@ -179,6 +182,7 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     store.setExpression(scene.expression)
     area = scene.kind === 'area' ? scene : null
     limit = scene.kind === 'limit' ? scene : null
+    slopeScene = scene.kind === 'slope' ? scene : null
     if (scene.kind === 'slope') store.setSelectedX(scene.x)
   }
 
@@ -243,13 +247,23 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     const spec = drawSpec(s)
     const c = colors()
     q('#learn-f').textContent = m.functionTitle
+    q('#learn-slope').hidden = false
     q('#learn-slope').textContent = `Slope at x = ${m.readout.x}: ${m.readout.slope}`
     q('#learn-tangent').textContent = m.readout.tangent ? `Tangent line: ${m.readout.tangent}` : ''
     const curves: Curve[] = [{ fn: spec.top.curve, color: c.f, width: 3 }]
     if (spec.top.tangent) curves.push({ fn: spec.top.tangent, color: c.tangent, width: 2.5, dashed: true })
     const points: Point[] = spec.top.point ? [{ ...spec.top.point, color: c.tangent, shape: 'circle' }] : []
-    drawGraph(canvas, curves, c.graph, points, DEFAULT_VIEW)
-    canvas.setAttribute('aria-label', m.topLabel)
+    const view = slopeScene?.window ?? DEFAULT_VIEW
+    let label = m.topLabel
+    if (slopeScene?.keys && s.fn) {
+      // The turning points in view, so the best value is visible. On the practice step they are not marked.
+      const practising = steps[index].exerciseIndex !== null
+      const turning = practising ? [] : keyPoints(s.fn, s.derivativeFn, null, view.cx - view.half, view.cx + view.half).filter((p) => p.kind === 'maximum' || p.kind === 'minimum')
+      for (const p of turning) points.push({ x: p.x, y: p.y, color: c.f, label: KEY_SHORT[p.kind], small: true })
+      label += turning.map((p) => ` ${p.kind} at x = ${Number(p.x.toPrecision(4))}.`).join('')
+    }
+    drawGraph(canvas, curves, c.graph, points, view)
+    canvas.setAttribute('aria-label', label)
   }
 
   function pick(i: number): void {

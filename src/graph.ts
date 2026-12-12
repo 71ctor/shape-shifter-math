@@ -48,6 +48,7 @@ export interface View {
   cx: number // world x at the centre of the screen
   cy: number // world y at the centre of the screen
   half: number // world distance from the centre to the left or right edge
+  halfY?: number // half the world height, for a y scale of its own; without it both axes share one scale
 }
 
 export const DEFAULT_VIEW: View = { cx: 0, cy: 0, half: 10 }
@@ -76,13 +77,13 @@ export function panView(v: View, dx: number, dy: number): View {
 
 // World coordinates of a pixel on a w × h canvas. y on screen grows downward.
 export function screenToWorld(v: View, px: number, py: number, w: number, h: number): { x: number; y: number } {
-  const halfY = (v.half * h) / w
+  const halfY = v.halfY ?? (v.half * h) / w
   return { x: v.cx - v.half + (px / w) * 2 * v.half, y: v.cy + halfY - (py / h) * 2 * halfY }
 }
 
 // The pixel of a world point on a w × h canvas (the opposite of screenToWorld).
 export function worldToScreen(v: View, x: number, y: number, w: number, h: number): { x: number; y: number } {
-  const halfY = (v.half * h) / w
+  const halfY = v.halfY ?? (v.half * h) / w
   return { x: ((x - (v.cx - v.half)) / (2 * v.half)) * w, y: ((v.cy + halfY - y) / (2 * halfY)) * h }
 }
 
@@ -154,7 +155,7 @@ export function drawGraph(
 // Background, grid, axes and labels, in CSS pixels. Used by drawGraph and by the layered graph.
 export function paintBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, colors: GraphColors, view: View): void {
   // World to screen mapping for this view. Screen y grows downward, so y is flipped.
-  const halfY = (view.half * h) / w
+  const halfY = view.halfY ?? (view.half * h) / w
   const left = view.cx - view.half
   const top = view.cy + halfY
   const toX = (x: number) => ((x - left) / (2 * view.half)) * w
@@ -169,7 +170,8 @@ export function paintBackdrop(ctx: CanvasRenderingContext2D, w: number, h: numbe
   ctx.strokeStyle = colors.grid
   ctx.lineWidth = 1
   for (const x of ticks(left, view.cx + view.half, minor)) line(ctx, toX(x), 0, toX(x), h)
-  for (const y of ticks(view.cy - halfY, top, minor)) line(ctx, 0, toY(y), w, toY(y))
+  const stepY = view.halfY === undefined ? step : niceStep(2 * view.halfY)
+  for (const y of ticks(view.cy - halfY, top, stepY / 2)) line(ctx, 0, toY(y), w, toY(y))
 
   // Axes: darker lines through the origin, when it is on screen.
   ctx.strokeStyle = colors.axis
@@ -185,14 +187,14 @@ export function paintBackdrop(ctx: CanvasRenderingContext2D, w: number, h: numbe
   for (const x of ticks(left, view.cx + view.half, step)) {
     if (x !== 0) ctx.fillText(formatTick(x, step), toX(x) - 4, labelY)
   }
-  for (const y of ticks(view.cy - halfY, top, step)) {
-    if (y !== 0) ctx.fillText(formatTick(y, step), labelX, toY(y) + 4)
+  for (const y of ticks(view.cy - halfY, top, stepY)) {
+    if (y !== 0) ctx.fillText(formatTick(y, stepY), labelX, toY(y) + 4)
   }
 }
 
 // Dots: filled circles with a ring in the background colour, so they stand out.
 export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colors: GraphColors, view: View, w: number, h: number): void {
-  const halfY = (view.half * h) / w
+  const halfY = view.halfY ?? (view.half * h) / w
   const toX = (x: number) => ((x - (view.cx - view.half)) / (2 * view.half)) * w
   const toY = (y: number) => ((view.cy + halfY - y) / (2 * halfY)) * h
   for (const p of points) {
@@ -253,7 +255,7 @@ function edgeBetween(fn: Fn, xGood: number, xBad: number, spend: () => boolean):
 // draw, as lists of screen points. A new piece starts after any undefined or
 // infinite value and across a pole, so no line is ever drawn over a gap.
 export function curveSegments(fn: Fn, view: View, w: number, h: number): Array<Array<[number, number]>> {
-  const halfY = (view.half * h) / w
+  const halfY = view.halfY ?? (view.half * h) / w
   const left = view.cx - view.half
   const top = view.cy + halfY
   const toX = (x: number) => ((x - left) / (2 * view.half)) * w
@@ -306,7 +308,7 @@ export function curveSegments(fn: Fn, view: View, w: number, h: number): Array<A
 // The two end points of y = slope x + intercept across the canvas, in screen pixels. The line is
 // cut to three screen heights above and below the canvas, so a very steep line keeps its true slope.
 export function lineSegment(line: { slope: number; intercept: number }, view: View, w: number, h: number): Array<Array<[number, number]>> {
-  const halfY = (view.half * h) / w
+  const halfY = view.halfY ?? (view.half * h) / w
   const toX = (x: number) => ((x - (view.cx - view.half)) / (2 * view.half)) * w
   const toY = (y: number) => ((view.cy + halfY - y) / (2 * halfY)) * h
   let x1 = view.cx - view.half
