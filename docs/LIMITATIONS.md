@@ -56,3 +56,12 @@ Files: `src/graph.ts` and `src/explorer/pointer.ts`.
 
 * There is no real DOM test. jsdom, happy-dom and Playwright are not installed. The journey is tested through pure parts in `tests/explorer-journey.test.ts`, and the page wiring is checked by hand.
 * Nothing has been tested on a real phone.
+
+## Integration
+
+Files: `src/engine/integrate.ts` and `src/explorer/integration.ts`.
+
+* A Riemann sum is always shown as approximate. It uses 1 to 1000 equal rectangles (MAX_N = 1000) and needs a smaller than b.
+* An exact value is shown only when an antiderivative is known: polynomials (also products that expand to one), and sin, cos or exp of a linear argument such as 2x + 1, plus sums and constant multiples of those. Anything else shows only the approximation.
+* If f is not finite at a sample point inside [a, b], a message is shown and no number. A pole that no sample point lands on exactly is not detected.
+* Improper integrals are not supported.
