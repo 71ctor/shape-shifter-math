@@ -6,6 +6,7 @@ import { riemannSum, antiderivative, exactIntegral, MAX_N, type Rule, type Rect 
 import { toNotation } from './readout.ts'
 import { toText } from '../engine/derivative.ts'
 import { skipLink } from './skip.ts'
+import { createAnnouncer, toFraction } from './announce.ts'
 import { drawGraph, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
 
 export interface IntegrationInput {
@@ -27,6 +28,7 @@ export type IntegrationModel =
       antiderivativeText: string
       differenceText: string
       below: number // how many rectangles are below the axis (they count as negative)
+      description: string // one text for screen readers: bounds, n, rule, sum, exact value
     }
 
 // Six significant digits, no float noise.
@@ -55,7 +57,23 @@ export function integrationModel(input: IntegrationInput): IntegrationModel {
     antiderivativeText: anti.ok ? `∫ ${toNotation(toText(parsed.tree))} dx = ${toNotation(anti.text)} + C` : '',
     differenceText: exact === null ? '' : `Difference between the sum and the exact value: ${fmt(Math.abs(result.sum - exact))}`,
     below: result.rects.filter((r) => r.height < 0).length,
+    description: describeIntegration(input, result.sum, exact, result.rects.filter((r) => r.height < 0).length),
   }
+}
+
+// The screen reader text for one state. The numbers use the same rounding (fmt) as the readout.
+export function describeIntegration(input: IntegrationInput, sum: number, exact: number | null, below: number): string {
+  const parts = [
+    `Area under f(x) = ${toNotation(input.text.replace(/^\s*(f\(x\)|y)\s*=\s*/, ''))} from x = ${fmt(input.a)} to x = ${fmt(input.b)}, ${RULE_NAME[input.rule]} rule, ${input.n} ${input.n === 1 ? 'rectangle' : 'rectangles'}.`,
+    `Approximate sum ${fmt(sum)}.`,
+  ]
+  if (exact === null) parts.push('The exact value is not known for this function.')
+  else {
+    const fraction = toFraction(exact)
+    parts.push(`Exact value ${fmt(exact)}${fraction ? `, which is ${fraction}` : ''}, from the antiderivative.`)
+  }
+  if (below > 0) parts.push(`${below} ${below === 1 ? 'rectangle is' : 'rectangles are'} below the axis and count as negative area.`)
+  return parts.join(' ')
 }
 
 // Draws the rectangles on a canvas that drawGraph has just painted. Positive area has a solid light fill.
@@ -142,6 +160,7 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
         <p id="int-diff"></p>
         <p id="int-anti"></p>
         <p id="int-explain" class="explorer-hint"></p>
+        <p id="int-live" class="sr-only" role="status" aria-live="polite"></p>
       </section>
     </div>`
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!
@@ -155,6 +174,7 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
   const nBox = q<HTMLInputElement>('#int-n-box')
   const controls = attachViewControls(canvas, q('#int-bar'), () => render(), { pan: true })
   let last: IntegrationModel = { ok: false, message: '' }
+  const announcer = createAnnouncer(q('#int-live'))
 
   function render(): void {
     const c = colors()
@@ -185,7 +205,9 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
         ? `${model.below} of ${model.rects.length} rectangles are below the axis. They are hatched with a dashed outline and count as negative area.`
         : 'Make n larger and the rectangles get thinner. The sum gets closer to the area under the curve.'
       : ''
-    canvas.setAttribute('aria-label', model.ok ? `Graph of f with ${model.rects.length} rectangles. ${model.sumText}. ${model.exactText}` : 'No graph: the function or the bounds need fixing.')
+    canvas.setAttribute('aria-label', model.ok ? `Graph. ${model.description}` : 'No graph: the function or the bounds need fixing.')
+    announcer.say(model.ok ? model.description : model.message)
+    range.setAttribute('aria-valuetext', `${nBox.value} ${nBox.value === '1' ? 'rectangle' : 'rectangles'}`)
   }
 
   for (const el of [input, aBox, bBox, rule]) el.addEventListener('input', render)
