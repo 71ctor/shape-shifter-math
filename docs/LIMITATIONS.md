@@ -145,3 +145,8 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * The Integration view draws A(x), the area from the lower bound a to x, computed numerically (adaptive Simpson, 800 cells over the visible range). It is an approximation, not an antiderivative. Tests: within 1e-4 of x², sin(x) and ln(x) on [−5, 5].
 * A stops where f has no value or a pole (same pole check as the graphs and the Riemann sum), or where the area grows past 100,000,000 or does not settle. A pole too narrow to be sampled can still be missed.
 * The slope of A is a central difference, so it matches f(x) to about 3 decimals, and is less exact at a corner or an edge. The x on A has its own slider (step 0.1). Not checked: phone, screen reader.
+
+## Play, pause and reset
+
+* Play moves the selected x from left to right across the visible range (20, 10 or 5 seconds) and starts again at the left edge. With reduced motion it jumps 20 times per width, every 0.8 s. It skips x where f has no value. At a corner there is no tangent, as with a manual move.
+* The screen reader announcement is silent while playing and reads the result on pause. It pauses on drag, keyboard move, typed x, hidden tab or leaving the view. "Reset point" puts x back to where it was before the first Play. The secant has no animation of its own (S-32 uses a slider). Not checked: phone, screen reader, a real reduced motion setting.
