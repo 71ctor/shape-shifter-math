@@ -127,3 +127,9 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * `src/engine/notation.ts` turns the expression tree into readable maths: `<sup>` for powers on the page, superscript characters in the plain text for screen readers, `−`, `√`, `π`, and no times sign where the meaning stays clear (3x, 2π). Everything is escaped and the only tag written is `sup`.
 * Fractions are written with a slash, not stacked. A power that is not a whole number shows as `x^(1/3)` in plain text. The formatter does not reorder or simplify; it follows the typed tree and adds brackets where the meaning needs them.
 * The parser text under the derivative ("Plain text to copy") stays in parser notation. The area lesson and the Integration view still use the older string formatter.
+
+## Limits
+
+* "Explore a limit" (`src/engine/limits.ts`) estimates each one sided limit numerically from h = 0.1 down to 0.000001 (scaled by max(1, |a|)). It is not a symbolic limit or a proof, so every result says "about".
+* "Grows without bound" means at least 3 times bigger at each of the last two steps and above 100 (the growth rule of the tangent engine). Slow growth such as ln(x) at 0 is reported as "does not settle", not as infinity. A function that oscillates faster than the samples could in theory be judged settled.
+* The two sides, and f(a), count as equal within 0.001 relative (AGREE). Very steep or cancelling expressions can lose precision. a is limited to ±100. The limit setting is not stored in the share link. Not checked: screen reader, phone.
