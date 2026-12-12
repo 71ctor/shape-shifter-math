@@ -65,7 +65,7 @@ Files: `src/engine/integrate.ts` and `src/explorer/integration.ts`.
 
 * A Riemann sum is always shown as approximate. It uses 1 to 1000 equal rectangles (MAX_N = 1000) and needs a smaller than b.
 * An exact value is shown only when an antiderivative is known: polynomials (also products that expand to one), and sin, cos or exp of a linear argument such as 2x + 1, plus sums and constant multiples of those. Anything else shows only the approximation.
-* If f is not finite at a sample point inside [a, b], a message is shown and no number. A pole that no sample point lands on exactly is not detected.
+* If f is not finite at a sample point inside [a, b], a message is shown and no number. Before summing, `findPole` in `src/engine/poles.ts` scans [a, b] at SCAN_COLUMNS = 400 points and halves every sign change up to MAX_BISECT = 8 times. A pole gives the message "f has a pole near x = ..." and no sum. A same sign spike between two scan points, such as 1/x^2 over a pole, is not detected.
 * Improper integrals are not supported.
 
 ## Learn view
