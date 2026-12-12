@@ -109,3 +109,10 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * A value that does not parse or is out of range is left out, so the default stays (no error popup). x is clamped to ±100, the view must be inside the zoom and pan limits, functions are at most 200 characters and must parse with the normal parser, so code is never run.
 * The address is written with `history.replaceState` at most 3 times a second (333 ms), so Back is not filled. A link lacking g, sec or d2 switches those off. The Learn view, the simulations and the parameter sliders are not stored: a link made with the sliders open carries the final function text instead.
 * Not checked: copy and paste in other browsers, and very long links in chat apps.
+
+## Key points
+
+* The Key points toggle (off by default) marks x-intercepts, maxima, minima, flat points and inflection points that are inside the visible x range (`src/engine/keypoints.ts`). They are found by sampling 800 columns, then bisection (60 halvings) on a sign change, so they are numerical (about 1e-12 for a crossing), not symbolic. Points outside the view are not listed.
+* A root of f′ is a maximum or minimum only where f′ changes sign. Where f′ touches 0 without changing sign (x^3 at 0) it is a flat point. A root of f″ is an inflection point only where f″ changes sign (so x^4 at 0 has none).
+* A root where the function touches 0 without crossing is found by a ternary search on |g| and counted when |g| < 1e-9 (relative). A near miss such as x^2 + 0.001 has no root. Two roots closer than one sample column apart (0.025 for a 20 wide view) can be missed or merged. A sign change next to a pole is not a root, and an undefined stretch (sqrt for x < 0) has none.
+* x-intercepts are listed, the y-intercept is not. Not checked: label overlap when points are very close, phone layout.

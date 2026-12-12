@@ -24,6 +24,8 @@ export interface Point {
   x: number
   y: number
   color: string
+  label?: string // short text drawn next to the dot (key points)
+  small?: boolean // a smaller dot (key points)
   hollow?: boolean // a ring only: the curve has no value at this x
   shape?: 'circle' | 'square' | 'triangle' // default circle; a square lets a second marker differ by shape, not only colour
 }
@@ -195,6 +197,7 @@ export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colo
   const toY = (y: number) => ((view.cy + halfY - y) / (2 * halfY)) * h
   for (const p of points) {
     ctx.beginPath()
+    const r = p.small ? 4 : 7
     if (p.shape === 'square') ctx.rect(toX(p.x) - 7, toY(p.y) - 7, 14, 14)
     else if (p.shape === 'triangle') {
       ctx.moveTo(toX(p.x), toY(p.y) - 9)
@@ -202,7 +205,7 @@ export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colo
       ctx.lineTo(toX(p.x) - 8, toY(p.y) + 6)
       ctx.closePath()
     }
-    else ctx.arc(toX(p.x), toY(p.y), 7, 0, 2 * Math.PI)
+    else ctx.arc(toX(p.x), toY(p.y), r, 0, 2 * Math.PI)
     if (p.hollow) {
       ctx.lineWidth = 3
       ctx.strokeStyle = p.color
@@ -215,6 +218,10 @@ export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colo
     ctx.strokeStyle = colors.background
     ctx.stroke()
   }
+  // Labels last, so no dot covers the text of another.
+  ctx.font = '12px system-ui, sans-serif'
+  ctx.fillStyle = colors.label
+  for (const p of points) if (p.label) ctx.fillText(p.label, toX(p.x) + 8, toY(p.y) - 8)
 }
 
 // Poles and domain edges can sit between two pixel columns. When two neighbours change sign, or one
