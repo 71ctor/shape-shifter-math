@@ -27,6 +27,14 @@ export type Rule = 'left' | 'right' | 'midpoint'
 export const RULES: readonly Rule[] = ['left', 'right', 'midpoint']
 
 // A lesson about slopes: the explorer with a point and a tangent line.
+// A graph window with its own y scale, for functions whose values are far larger than x.
+export interface GraphWindow {
+  cx: number
+  cy: number
+  half: number
+  halfY: number
+}
+
 export interface SlopeVisualisation {
   kind: 'function-and-derivative'
   expression: string // the function the explorer starts with
@@ -34,6 +42,8 @@ export interface SlopeVisualisation {
   selectedX: number
   showTangent: boolean
   showDerivative: boolean
+  window?: GraphWindow
+  keys?: boolean // mark maxima and minima on the graph
 }
 
 // A lesson about area: rectangles under a curve, drawn like the Integration view.
@@ -74,6 +84,8 @@ export interface SlopeExample {
   steps: string[]
   slope: number // the slope the example states at x0
   line: string // the tangent line the example states, for example "y = 6x - 9"
+  window?: GraphWindow
+  keys?: boolean
 }
 
 export interface AreaExample {
@@ -134,7 +146,21 @@ export interface LimitExercise {
   noLimit?: boolean // the sides disagree or grow without bound: the answer is the "No limit here" button
 }
 
-export type Exercise = SlopeExercise | AreaExercise | LimitExercise
+// Asks for the best x or the best value on from < x < to. The engine (optimum.ts) works it out.
+export interface OptimumExercise {
+  kind: 'optimum'
+  prompt: string
+  expression: string
+  from: number
+  to: number
+  goal: 'max' | 'min'
+  ask: 'x' | 'value'
+  answer: number
+  hint: string
+  window: GraphWindow
+}
+
+export type Exercise = SlopeExercise | AreaExercise | LimitExercise | OptimumExercise
 
 export interface Application {
   title: string
@@ -245,8 +271,10 @@ export function validateConcept(input: unknown, knownIds: readonly string[] = CA
           ? validArea(e) && (e.ask === 'sum' || e.ask === 'exact')
           : e.kind === 'limit'
             ? isNumber(e.a) && (e.noLimit === undefined || typeof e.noLimit === 'boolean')
+            : e.kind === 'optimum'
+              ? isNumber(e.from) && isNumber(e.to) && (e.from as number) < (e.to as number) && (e.goal === 'max' || e.goal === 'min') && (e.ask === 'x' || e.ask === 'value') && isObject(e.window)
             : isNumber(e.x0) && (e.noSlope === undefined || typeof e.noSlope === 'boolean'))),
-    'exercises need at least one exercise: slope exercises with x0, area exercises with a, b, n, rule and ask, limit exercises with a.',
+    'exercises need at least one exercise: slope exercises with x0, area exercises with a, b, n, rule and ask, limit exercises with a, optimum exercises with from, to, goal, ask and window.',
   )
   need(Array.isArray(c.applications) && c.applications.length >= 1 && c.applications.every((a) => isObject(a) && isString(a.title) && isString(a.text)), 'applications need at least one entry with title and text.')
 
