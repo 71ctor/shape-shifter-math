@@ -1317,6 +1317,10 @@ a.button {
 }
 
 /* A button that looks like a link (the prerequisite note in Learn). */
+.explorer-how { margin-top: var(--s2); }
+.explorer-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.explorer-steps { padding-left: 1.25rem; display: grid; gap: var(--s2); }
+
 .link-btn {
   background: none;
   border: 0;
