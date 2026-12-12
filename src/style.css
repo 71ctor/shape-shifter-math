@@ -1321,6 +1321,11 @@ a.button {
 .explorer-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .explorer-steps { padding-left: 1.25rem; display: grid; gap: var(--s2); }
 
+.limit-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; display: block; overflow-x: auto; }
+.limit-table caption { text-align: left; }
+.limit-table th, .limit-table td { padding: 0.25rem 0.4rem; text-align: right; font-variant-numeric: tabular-nums; }
+.limit-table tr[aria-current='true'] { font-weight: 700; outline: 2px solid currentColor; }
+
 .link-btn {
   background: none;
   border: 0;
