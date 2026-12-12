@@ -64,7 +64,7 @@ export interface DrawSpec {
   top: {
     curve: (x: number) => number
     tangent: ((x: number) => number) | null
-    point: { x: number; y: number } | null
+    point: { x: number; y: number; hollow: boolean }
   }
   bottom: {
     curve: ((x: number) => number) | null
@@ -80,7 +80,8 @@ export function drawSpec(s: ExplorerState): DrawSpec {
       curve: s.fn ?? (() => NaN),
       // A tangent is drawn only when tangentAt says there is one.
       tangent: line ? (x) => line.slope * x + line.intercept : null,
-      point: Number.isFinite(s.y) ? { x: s.selectedX, y: s.y } : null,
+      // Where f has no value the point is a hollow ring on the x axis.
+      point: Number.isFinite(s.y) ? { x: s.selectedX, y: s.y, hollow: false } : { x: s.selectedX, y: 0, hollow: true },
     },
     bottom: {
       curve: s.derivativeFn,
