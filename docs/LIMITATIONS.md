@@ -155,3 +155,8 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 
 * Saved in this browser only (localStorage), at most 50. An entry holds the same text as a share link: f, g, x, view and the toggles (secant, f'', key points, Taylor degree and centre, limit point). Template sliders are not stored, only the function they produced. f, f' and the tangent are computed again on open.
 * If the browser blocks storage the list lasts until the page closes, with a message. Entries that cannot be read are skipped with a message and are dropped at the next save. Not checked: a real private window, phone, screen reader.
+
+## Lesson progress
+
+* A lesson counts as finished when its practice round is finished, with any score (a round of revealed answers counts, as 0). The best score is kept. Stored in this browser only.
+* Only prerequisites that are lessons here are suggested (derivative before Riemann sums). Topics such as "functions" or "slope" have no lesson. The learner can always continue.
