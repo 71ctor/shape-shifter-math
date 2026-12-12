@@ -9,6 +9,7 @@ import { limitAt, limitTable, describeLimit, about, STEPS, TABLE_STEPS } from '.
 import { taylor, taylorError, MAX_DEGREE, type TaylorResult } from '../engine/taylor.ts'
 import { stepPoint, distanceFor, STEP_MS, STEPS_PER_VIEW, type Speed } from './animate.ts'
 import { createExperiments, EXPERIMENTS_HTML } from './experiments-view.ts'
+import { analyseDomain, type DomainInfo } from '../engine/domain.ts'
 import { derivationSteps } from '../engine/steps.ts'
 import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine/keypoints.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
@@ -101,6 +102,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <div><dt>Slope g′(x)</dt><dd id="explorer-gslope"></dd></div>
           </dl>
           <p id="explorer-compare" class="explorer-note" hidden></p>
+          <p id="explorer-domain" class="explorer-note"></p>
           <div class="keys-box">
             <label class="explorer-label"><input id="explorer-keys-on" type="checkbox"> Key points</label>
             <div id="explorer-keys-readout" hidden>
@@ -211,6 +213,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   const announcer = createAnnouncer(q('#explorer-live'))
   // Each graph keeps its backdrop and curve in an offscreen layer: moving the point only
   // redraws the tangent, the point and the marker on top of it.
+  let domainCache: { key: string; info: DomainInfo | null } = { key: '', info: null }
   const topGraph = createLayeredGraph(top)
   const bottomGraph = createLayeredGraph(bottom)
   const secondGraph = createLayeredGraph(secondCanvas)
@@ -317,6 +320,14 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     }))
   }
 
+  function domainSentence(d: DomainInfo): string {
+    const num = (v: number) => String(Number(v.toPrecision(4))).replace('-', '−')
+    const lines = [d.text]
+    if (d.poles.length) lines.push(`Vertical asymptote (dashed) at x = ${d.poles.slice(0, 6).map(num).join(', ')}${d.poles.length > 6 ? ' and more' : ''}.`)
+    if (d.horizontal.length) lines.push(`Horizontal asymptote (dashed, estimated) y = ${d.horizontal.map(num).join(' and y = ')}.`)
+    return lines.join(' ')
+  }
+
   function render(): void {
     const s = store.getState()
     const g = compare.getState()
@@ -393,7 +404,16 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     q('#explorer-secant-gap').textContent = st.gap || '–'
     q('#explorer-secant-note').textContent = st.note
     hBox.setAttribute('aria-valuetext', `h = ${hFromSlider(hBox.valueAsNumber)}`)
-    topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}|g:${g.text}|t:${taylorKey}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
+    // Where f has no values and where it blows up, for the range on screen. Worked out again only when f or the range change.
+    let domain: DomainInfo | null = null
+    if (s.fn) {
+      const key = `${s.expression}|${view.cx}|${view.half}`
+      if (domainCache.key !== key) domainCache = { key, info: analyseDomain(s.fn, view.cx - view.half, view.cx + view.half) }
+      domain = domainCache.info
+    }
+    q('#explorer-domain').textContent = domain ? domainSentence(domain) : ''
+    const marks = domain ? { bands: domain.gaps, vertical: domain.poles, horizontal: domain.horizontal, color: c.graph.axis } : undefined
+    topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}|g:${g.text}|t:${taylorKey}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view, marks })
     placeHandle(spec.top.point, view)
 
     const bottomCurves: Curve[] = spec.bottom.curve ? [{ fn: spec.bottom.curve, color: c.derivative, width: 2 }] : []
@@ -438,7 +458,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     if (s.derivativeFn && s.derivativeTree) q('#explorer-d-text').innerHTML = mathsHtml('f′(x) = ', formatTree(s.derivativeTree))
     else q('#explorer-d-text').textContent = m.derivativeTitle
     q('#explorer-d-plain').textContent = m.derivativePlain
-    top.setAttribute('aria-label', m.topLabel)
+    top.setAttribute('aria-label', domain ? `${m.topLabel} ${domainSentence(domain)}` : m.topLabel)
     bottom.setAttribute('aria-label', m.bottomLabel)
 
     if (!playing) announcer.say(describeExplorer(m)) // while playing it would talk without stopping; Pause reads the result

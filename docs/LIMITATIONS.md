@@ -171,3 +171,8 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * Exercise answers come from `src/engine/optimum.ts`: turning points where f' changes sign (sampled, then bisected), with the domain ends checked. If an end beats every turning point there is no answer. A very narrow peak between samples could be missed.
 * The graph window has its own y scale so the box volume fits (`halfY` in the view). Other graphs still use one scale for both axes. The turning points are not marked on the practice step.
 * Tangent line text now treats a slope below 1e-12 as 0, so a flat top reads "y = 592.593".
+
+## Domain and asymptotes
+
+* Explorer only. `src/engine/domain.ts` samples 800 points over the visible range: shaded bands where f has no value, a dashed line where one side grows without bound, and dashed horizontal lines when f agrees at |x| = 1e4, 31623, 1e5 and 1e6.
+* A hole between two samples cannot be seen. A slowly growing edge such as ln(x) at 0 gets the band but no vertical line (the growth rule of the limit engine does not fire). A very narrow pole can be missed. Oblique asymptotes are not drawn. A horizontal asymptote approached very slowly is left out.
