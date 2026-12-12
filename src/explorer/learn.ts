@@ -5,6 +5,8 @@ import { STEP_KEYS, type Concept, type StepKey } from '../content/schema.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, viewModel } from './readout.ts'
 import { skipLink } from './skip.ts'
+import { parseRow } from '../lab/parse.ts'
+import { compile, freeVariables } from '../lab/evaluate.ts'
 import { describeStep } from './announce.ts'
 import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
 
@@ -51,17 +53,43 @@ export function lessonSteps(concept: Concept): LessonStep[] {
 
 export type Answer = { ok: true; correct: boolean; expected: number; message: string } | { ok: false; message: string }
 
+export const ANSWER_TOLERANCE = 1e-6 // relative to the slope, at least 1e-6 absolute
+export const MIN_ROUNDED_DECIMALS = 3 // a typed decimal with at least this many places may be a rounded answer
+
+export type ParsedAnswer = { ok: true; value: number; decimals: number | null } | { ok: false; message: string }
+
+// Reads what the learner typed as a constant: 3, -1.5, 1/2, 2/4 or sqrt(2)/2. It uses the site's own parser
+// and evaluator (the text is only read into a tree, never run as code). An answer that uses x or any letter is refused with a clear message.
+// `decimals` is the number of decimal places when the text is a plain decimal, else null.
+export function parseAnswer(typed: string): ParsedAnswer {
+  const text = typed.trim().replace('−', '-').replace(/(\d),(\d)/g, '$1.$2')
+  const hint = 'Type a number, for example 3, -1.5 or 1/2.'
+  if (text === '') return { ok: false, message: hint }
+  const parsed = parseRow(text)
+  if (!parsed.ok || parsed.relation.op !== null) return { ok: false, message: hint }
+  const tree = parsed.relation.left
+  const letters = [...freeVariables(tree)]
+  if (letters.length > 0) return { ok: false, message: `Type a number, not an expression with ${letters[0]}.` }
+  const value = compile(tree)({})
+  if (!Number.isFinite(value)) return { ok: false, message: hint }
+  const plain = /^[-+]?\d*\.(\d+)$/.exec(text)
+  return { ok: true, value, decimals: plain ? plain[1].length : null }
+}
+
 // Checks an answer against the slope the engine finds (derivative at x0), never against a stored string.
+// Correct when it is within ANSWER_TOLERANCE of the slope, or when it is a plain decimal with at least
+// MIN_ROUNDED_DECIMALS places that equals the slope rounded to that many places (0.707 for 0.7071...).
 export function checkAnswer(concept: Concept, exerciseIndex: number, typed: string): Answer {
   const exercise = concept.exercises[exerciseIndex]
-  const text = typed.trim().replace('−', '-').replace(',', '.')
-  if (text === '' || !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(text)) return { ok: false, message: 'Type a number, for example 3 or -1.5.' }
-  const given = Number(text)
+  const answer = parseAnswer(typed)
+  if (!answer.ok) return answer
   const store = createExplorerState(exercise.expression)
   store.setSelectedX(exercise.x0)
   const s = store.getState()
   if (!Number.isFinite(s.slope)) return { ok: false, message: 'This exercise has no slope at that point.' }
-  const correct = Math.abs(given - s.slope) <= 1e-6 * Math.max(1, Math.abs(s.slope))
+  const exact = Math.abs(answer.value - s.slope) <= ANSWER_TOLERANCE * Math.max(1, Math.abs(s.slope))
+  const rounded = answer.decimals !== null && answer.decimals >= MIN_ROUNDED_DECIMALS && Math.abs(answer.value - s.slope) <= 0.5 * Math.pow(10, -answer.decimals) + 1e-12
+  const correct = exact || rounded
   return {
     ok: true,
     correct,
