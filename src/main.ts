@@ -14,6 +14,7 @@ import { createIntegration } from './explorer/integration.ts'
 import { createLearn } from './explorer/learn.ts'
 import { CONCEPTS } from './content/index.ts'
 import { encodeShare, decodeShare, isExplorerHash, createThrottle } from './explorer/share.ts'
+import { storage } from './storage.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -291,7 +292,7 @@ type View = (typeof VIEWS)[number]
 
 function updateCards(): void {
   for (const sim of SIMS) {
-    const { score, answered } = savedScore(localStorage, sim)
+    const { score, answered } = savedScore(storage, sim)
     document.querySelector(`#score-${sim}`)!.textContent =
       answered === 0 ? 'Knowledge check: not started' : `Knowledge check: ${score} of ${CHECK_SET_SIZE} right`
   }

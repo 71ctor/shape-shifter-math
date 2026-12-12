@@ -5,6 +5,7 @@
 import { FUNCTIONS, transform, describeShape } from './maths.ts'
 import type { Params } from './sliders.ts'
 import { MATCH_BANK, pickMatchSet, validPick, type MatchQuestion } from './questions.ts'
+import { storage } from './storage.ts'
 
 export type Question = MatchQuestion
 
@@ -197,8 +198,8 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
   const nextButton = $<HTMLButtonElement>('quiz-next')
   const exitButton = $<HTMLButtonElement>('quiz-exit')
 
-  let progress = loadProgress(localStorage)
-  saveProgress(localStorage, progress) // keep the picked set, so a reload shows the same questions
+  let progress = loadProgress(storage)
+  saveProgress(storage, progress) // keep the picked set, so a reload shows the same questions
   let active = false
 
   const question = () => questionsOf(progress)[progress.current]
@@ -207,7 +208,7 @@ export function createQuiz(container: HTMLElement, host: QuizHost) {
   // Saves the new progress and redraws the card.
   function setProgress(p: Progress): void {
     progress = p
-    saveProgress(localStorage, progress)
+    saveProgress(storage, progress)
     update()
   }
 

@@ -1,9 +1,11 @@
 // share.ts: the Explorer state as a page link. Pure, no DOM, no history calls.
-// The link holds maths state only: f, g, the selected x, the view, the secant step and the f'' toggle.
+// The link holds maths state only: f, g, the selected x, the view and the toggles (secant step, f'', key
+// points, Taylor degree and centre, limit point). Saved experiments use the same text (experiments.ts).
 // Encoding: `#explorer?f=x%5E2&x=3`. Decoding never throws; a bad or missing value is simply left out,
 // so the Explorer keeps its default for it. Unknown keys are ignored.
 import { parseFunction } from '../engine/expression.ts'
 import { MIN_HALF, MAX_HALF } from '../graph.ts'
+import { MAX_DEGREE } from '../engine/taylor.ts'
 
 export interface ShareState {
   f?: string
@@ -12,6 +14,9 @@ export interface ShareState {
   view?: { cx: number; cy: number; half: number }
   secant?: number // the h slider position, 0 to 1; present only when the secant is shown
   second?: boolean // f'' shown
+  keys?: boolean // key points shown
+  taylor?: { n: number; a: number } // degree and centre; present only when shown
+  limit?: number // the point x approaches; present only when the limit mode is on
 }
 
 export const MAX_TEXT = 200 // longest f or g accepted
@@ -33,6 +38,12 @@ export function encodeShare(s: ShareState): string {
   }
   if (s.secant !== undefined && Number.isFinite(s.secant)) p.set('sec', num(s.secant))
   if (s.second) p.set('d2', '1')
+  if (s.keys) p.set('k', '1')
+  if (s.taylor) {
+    p.set('tn', num(s.taylor.n))
+    p.set('ta', num(s.taylor.a))
+  }
+  if (s.limit !== undefined && Number.isFinite(s.limit)) p.set('la', num(s.limit))
   const text = p.toString()
   return text ? `explorer?${text}` : 'explorer'
 }
@@ -72,6 +83,12 @@ export function decodeShare(hash: string): ShareState {
     const sec = finite(p.get('sec'))
     if (sec !== null && sec >= 0 && sec <= 1) out.secant = sec
     if (p.get('d2') === '1') out.second = true
+    if (p.get('k') === '1') out.keys = true
+    const tn = finite(p.get('tn'))
+    const ta = finite(p.get('ta'))
+    if (tn !== null && ta !== null && Number.isInteger(tn) && tn >= 0 && tn <= MAX_DEGREE && Math.abs(ta) <= X_LIMIT) out.taylor = { n: tn, a: ta }
+    const la = finite(p.get('la'))
+    if (la !== null && Math.abs(la) <= X_LIMIT) out.limit = la
     return out
   } catch {
     return {}

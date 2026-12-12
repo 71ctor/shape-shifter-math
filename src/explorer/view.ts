@@ -8,6 +8,7 @@ import type { ShareState } from './share.ts'
 import { limitAt, limitTable, describeLimit, about, STEPS, TABLE_STEPS } from '../engine/limits.ts'
 import { taylor, taylorError, MAX_DEGREE, type TaylorResult } from '../engine/taylor.ts'
 import { stepPoint, distanceFor, STEP_MS, STEPS_PER_VIEW, type Speed } from './animate.ts'
+import { createExperiments, EXPERIMENTS_HTML } from './experiments-view.ts'
 import { derivationSteps } from '../engine/steps.ts'
 import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine/keypoints.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
@@ -170,6 +171,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <ol id="explorer-how-list" class="explorer-steps"></ol>
           </details>
           <p id="explorer-live" class="sr-only" role="status" aria-live="polite"></p>
+        </section>
+        <section class="panel ex-saved" aria-labelledby="explorer-saved-title">${EXPERIMENTS_HTML}
         </section>
         <section class="panel ex-related" aria-labelledby="explorer-related-title">
           <h3 id="explorer-related-title" class="explorer-h">Related concepts</h3>
@@ -652,6 +655,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       view: { ...controls.view() },
       secant: secantOn.checked ? hBox.valueAsNumber : undefined,
       second: secondOn.checked || undefined,
+      keys: keysOn.checked || undefined,
+      taylor: taylorOn.checked ? { n: taylorN.valueAsNumber, a: taylorCentre } : undefined,
+      limit: limitOn.checked && limitA.value.trim() !== '' && Number.isFinite(Number(limitA.value)) ? Number(limitA.value) : undefined,
     }
   }
   // Values come from decodeShare, which has already checked them. A missing g, secant or f'' means "off".
@@ -666,8 +672,17 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     secantOn.checked = share.secant !== undefined
     if (share.secant !== undefined) hBox.value = String(share.secant)
     secondOn.checked = share.second === true
+    keysOn.checked = share.keys === true
+    taylorOn.checked = share.taylor !== undefined
+    if (share.taylor) {
+      taylorN.value = String(share.taylor.n)
+      taylorCentre = share.taylor.a
+    }
+    limitOn.checked = share.limit !== undefined
+    if (share.limit !== undefined) limitA.value = String(share.limit)
     render()
   }
+  createExperiments(root, getShare, applyShare)
   render()
 
   return {
