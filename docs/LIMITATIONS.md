@@ -121,3 +121,9 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 
 * `derivationSteps` in `src/engine/steps.ts` names the rule used for each part (power, product, quotient, chain, sum, constant multiple, known derivative, exponential, general power). It does not change `derivative`. Each step carries its own pieces put back together, and tests check they equal the exact derivative at 20 points.
 * At most 30 steps are shown (MAX_STEPS). Steps are worked out only when the panel is open and f changes. Steps are not simplified perfectly (for example 3x^(3 − 1) before 3x²). Not checked: screen reader reading of the list, phone layout.
+
+## Maths notation
+
+* `src/engine/notation.ts` turns the expression tree into readable maths: `<sup>` for powers on the page, superscript characters in the plain text for screen readers, `−`, `√`, `π`, and no times sign where the meaning stays clear (3x, 2π). Everything is escaped and the only tag written is `sup`.
+* Fractions are written with a slash, not stacked. A power that is not a whole number shows as `x^(1/3)` in plain text. The formatter does not reorder or simplify; it follows the typed tree and adds brackets where the meaning needs them.
+* The parser text under the derivative ("Plain text to copy") stays in parser notation. The area lesson and the Integration view still use the older string formatter.

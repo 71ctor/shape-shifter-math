@@ -6,7 +6,7 @@ import { derivative, type DerivativeResult } from '../engine/derivative.ts'
 import { compile } from '../lab/evaluate.ts'
 import type { Node } from '../lab/parse.ts'
 import type { ExplorerState } from './state.ts'
-import { toNotation } from './readout.ts'
+import { formatText } from '../engine/notation.ts'
 
 export interface SecondInfo {
   fn: ((x: number) => number) | null
@@ -62,5 +62,5 @@ export function explainBend(info: SecondInfo, x: number): Bend {
 }
 
 export function secondTitle(info: SecondInfo): string {
-  return info.fn ? `f″(x) = ${toNotation(info.text)}` : '(not available)'
+  return info.fn ? `f″(x) = ${formatText(info.text).plain}` : '(not available)'
 }

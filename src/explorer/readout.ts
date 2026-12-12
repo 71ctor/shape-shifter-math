@@ -1,6 +1,7 @@
 // readout.ts: pure helpers that turn the Explorer state into text and draw instructions.
 // No DOM and no canvas code, so everything here is unit tested.
 import type { ExplorerState } from './state.ts'
+import { formatText, formatTree, escapeHtml, type Notation } from '../engine/notation.ts'
 import { formatNumber, explainSlope, type Explanation, type Level } from '../engine/explain.ts'
 
 const SUPERSCRIPT: Record<string, string> = {
@@ -35,7 +36,7 @@ export function readout(s: ExplorerState): Readout {
     x: num(s.selectedX),
     fx: num(s.y),
     slope: hasTangent ? num(t.slope) : 'undefined',
-    tangent: hasTangent ? toNotation(t.line.text) : '',
+    tangent: hasTangent ? formatText(t.line.text).plain : '',
     note: t && t.kind !== 'tangent' ? t.reason : '',
   }
 }
@@ -103,10 +104,20 @@ export interface ViewModel {
   bottomLabel: string
 }
 
+// f without its name, from the parsed tree (the typed text may start with "f(x) =").
+export function functionNotation(s: ExplorerState): Notation {
+  return s.tree ? formatTree(s.tree) : formatText(s.expression)
+}
+
+// Maths as HTML for the eye and as plain text for screen readers. Both parts are escaped.
+export function mathsHtml(lead: string, n: Notation): string {
+  return `<span aria-hidden="true">${escapeHtml(lead)}${n.html}</span><span class="sr-only">${escapeHtml(lead + n.plain)}</span>`
+}
+
 export function viewModel(s: ExplorerState, level: Level): ViewModel {
   return {
-    functionTitle: `f(x) = ${toNotation(s.expression)}`,
-    derivativeTitle: s.derivativeFn ? `f′(x) = ${toNotation(s.derivativeText)}` : '(not available)',
+    functionTitle: `f(x) = ${functionNotation(s).plain}`,
+    derivativeTitle: s.derivativeFn && s.derivativeTree ? `f′(x) = ${formatTree(s.derivativeTree).plain}` : '(not available)',
     derivativePlain: s.derivativeFn ? `f'(x) = ${s.derivativeText}` : s.derivativeError,
     readout: readout(s),
     explanation: s.tangent ? explainSlope(s.tangent, level) : null,

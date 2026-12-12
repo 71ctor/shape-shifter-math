@@ -10,7 +10,8 @@ import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
 import { createCompare, compareAt, compareSentence } from './compare.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
-import { drawSpec, readout, viewModel, toNotation } from './readout.ts'
+import { drawSpec, readout, viewModel, functionNotation, mathsHtml } from './readout.ts'
+import { formatText, formatTree, escapeHtml as safe } from '../engine/notation.ts'
 import { CONCEPTS, getConcept } from '../content/index.ts'
 import { DEFAULT_X } from './pointer.ts'
 import type { Level } from '../engine/explain.ts'
@@ -233,10 +234,15 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       const li = document.createElement('li')
       const title = document.createElement('strong')
       title.textContent = st.rule
-      li.append(title, ` on ${toNotation(st.applied)}: ${toNotation(st.says)} Result: ${toNotation(st.result)}`)
+      const rest = document.createElement('span')
+      rest.innerHTML = ` on ${mathsHtml('', formatText(st.applied))}: ${safe(plainSays(st.says))} Result: ${mathsHtml('', formatTree(st.resultTree))}`
+      li.append(title, rest)
       return li
     }))
   }
+
+  // The step sentences hold maths in parser notation: show powers, minus signs and pi the readable way.
+  const plainSays = (t: string) => t.replace(/\^(\d+)/g, (_, d: string) => [...d].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)]).join('')).replace(/\*/g, '·').replace(/\bpi\b/g, 'π')
 
   function render(): void {
     const s = store.getState()
@@ -329,8 +335,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     }
     showSteps(s)
     const m = viewModel(s, level.value as Level)
-    q('#explorer-f-text').textContent = m.functionTitle
-    q('#explorer-d-text').textContent = m.derivativeTitle
+    q('#explorer-f-text').innerHTML = mathsHtml('f(x) = ', functionNotation(s))
+    if (s.derivativeFn && s.derivativeTree) q('#explorer-d-text').innerHTML = mathsHtml('f′(x) = ', formatTree(s.derivativeTree))
+    else q('#explorer-d-text').textContent = m.derivativeTitle
     q('#explorer-d-plain').textContent = m.derivativePlain
     top.setAttribute('aria-label', m.topLabel)
     bottom.setAttribute('aria-label', m.bottomLabel)
@@ -341,7 +348,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     if (document.activeElement !== xBox) xBox.value = String(s.selectedX)
     q('#explorer-fx').textContent = r.fx
     q('#explorer-slope').textContent = r.slope
-    q('#explorer-tangent').textContent = r.tangent || 'none'
+    if (s.tangent?.kind === 'tangent') q('#explorer-tangent').innerHTML = mathsHtml('', formatText(s.tangent.line.text))
+    else q('#explorer-tangent').textContent = 'none'
     q('#explorer-note').textContent = r.note
     const explanation = m.explanation
     q('#explorer-explain').innerHTML = explanation
