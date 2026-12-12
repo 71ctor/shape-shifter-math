@@ -196,3 +196,5 @@ Open http://localhost:3000. Use `vercel dev`, not `npm run dev`, because `npm ru
 ## Stack
 
 TypeScript, Vite, HTML Canvas, Gemini through `@google/genai`, Vercel serverless functions and Vitest.
+
+Design decisions are recorded in [docs/decisions/0001-stack-and-engine.md](docs/decisions/0001-stack-and-engine.md) (own parser, no math.js).
