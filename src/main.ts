@@ -8,6 +8,7 @@ import { setupThemeToggle } from './theme.ts'
 import { createHintClient, hintKey, shouldAutoHint, COOLDOWN_MS, type HintRequest, type HintReply } from './hints.ts'
 import { createKnowledgeCheck, savedScore, SIMS, CHECK_SET_SIZE } from './check.ts'
 import { createSlopeSim } from './slope.ts'
+import { createGraphLab } from './lab/ui.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -18,6 +19,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <a href="#library">Library</a>
       <a href="#transform">Transform a function</a>
       <a href="#slope">Slope of a curve</a>
+      <a href="#lab">Graph Lab</a>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
@@ -40,6 +42,12 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           <p>Move a point along x², sin x or |x|. See the tangent line and the slope change live, and why.</p>
           <p class="card-score" id="score-slope"></p>
           <a class="button primary" href="#slope">Open simulation</a>
+        </li>
+        <li class="card panel">
+          <h4>Graph Lab</h4>
+          <p class="card-meta"><span class="level">Open sandbox</span> Topic: graph anything you can type</p>
+          <p>Type your own formulas, like y = x^3 - 2x or y = sin(x)/x, and see them drawn at once. Show, hide or delete each one.</p>
+          <a class="button primary" href="#lab">Open Graph Lab</a>
         </li>
       </ul>
     </section>
@@ -93,6 +101,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <h2 id="slope-title" class="view-title" tabindex="-1">Slope of a curve <span class="level">Intermediate</span></h2>
     <div class="layout" id="slope-sim"></div>
     <section id="kc-slope" class="kc panel" aria-labelledby="kc-slope-title"></section>
+  </section>
+  <section id="view-lab" class="view" aria-labelledby="lab-title" hidden>
+    <h2 id="lab-title" class="view-title" tabindex="-1">Graph Lab <span class="level">Open sandbox</span></h2>
+    <div class="lab" id="graph-lab"></div>
   </section>
   </main>
 `
@@ -174,6 +186,7 @@ document.querySelector('#reset')!.addEventListener('click', () => {
 window.addEventListener('resize', () => {
   render() // canvas size changes, so redraw
   slope.render()
+  lab.render()
 })
 
 // The quiz sets the function, locks the dropdown and starts from f(x).
@@ -211,17 +224,25 @@ createKnowledgeCheck(document.querySelector('#kc-slope')!, 'slope', (demo) => {
   return true
 })
 
+// --- Graph Lab ---
+const lab = createGraphLab(
+  document.querySelector('#graph-lab')!,
+  () => colors.graph,
+  () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
+)
+
 // Sets light or dark (device setting first, then the saved choice) and redraws.
 setupThemeToggle(document.querySelector('#theme-toggle')!, () => {
   colors = readColors()
   render()
   slope.render()
+  lab.render()
 })
 announce()
 
 // --- Concept library and moving between screens ---
 // The address ends in #library, #transform or #slope, so Back works and links can be shared.
-const VIEWS = ['library', 'transform', 'slope'] as const
+const VIEWS = ['library', 'transform', 'slope', 'lab'] as const
 type View = (typeof VIEWS)[number]
 
 function updateCards(): void {
@@ -243,6 +264,7 @@ function route(moveFocus: boolean): void {
   // Canvases have no size while hidden, so draw them when their screen opens.
   if (view === 'transform') render()
   if (view === 'slope') slope.render()
+  if (view === 'lab') lab.render()
   if (view === 'library') updateCards()
   // Move focus to the new screen's heading, so keyboard and screen reader users start there.
   if (moveFocus) document.querySelector<HTMLElement>(`#view-${view} .view-title`)!.focus()

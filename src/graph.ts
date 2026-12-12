@@ -71,6 +71,12 @@ export function screenToWorld(v: View, px: number, py: number, w: number, h: num
   return { x: v.cx - v.half + (px / w) * 2 * v.half, y: v.cy + halfY - (py / h) * 2 * halfY }
 }
 
+// The pixel of a world point on a w × h canvas (the opposite of screenToWorld).
+export function worldToScreen(v: View, x: number, y: number, w: number, h: number): { x: number; y: number } {
+  const halfY = (v.half * h) / w
+  return { x: ((x - (v.cx - v.half)) / (2 * v.half)) * w, y: ((v.cy + halfY - y) / (2 * halfY)) * h }
+}
+
 // A "nice" gap between axis labels (1, 2 or 5 times a power of 10), so that
 // about 10 labels fit across the view. The default view gets 2, like before.
 export function niceStep(span: number): number {
@@ -104,6 +110,13 @@ export function describeView(v: View): string {
 
 // ---------------------------------------------------------------------------
 // Drawing
+
+// True when two neighbouring points of a curve are both off the canvas on
+// opposite sides (one above the top, one below the bottom). That is a jump
+// across an asymptote, like 1/x at 0, so no line is drawn between them.
+export function breakBetween(sy1: number, sy2: number, h: number): boolean {
+  return (sy1 < 0 && sy2 > h) || (sy1 > h && sy2 < 0)
+}
 
 // Clears the canvas, draws grid, axes and labels for the view, then every curve and dot.
 export function drawGraph(
@@ -190,6 +203,7 @@ function drawCurve(
   ctx.setLineDash(curve.dashed ? [6, 6] : [])
   ctx.beginPath()
   let penDown = false
+  let lastY = 0 // screen y of the previous point, before clamping
   for (let px = 0; px <= w; px++) {
     const x = left + (px / w) * 2 * half // screen column back to world x
     const y = curve.fn(x)
@@ -197,11 +211,14 @@ function drawCurve(
       penDown = false // skip bad points and lift the pen
       continue
     }
+    const rawY = toY(y)
+    if (penDown && breakBetween(lastY, rawY, h)) penDown = false // across an asymptote: lift the pen
     // Keep far-off points near the canvas, so very steep curves still draw cleanly.
-    const sy = clamp(toY(y), -h, 2 * h)
+    const sy = clamp(rawY, -h, 2 * h)
     if (penDown) ctx.lineTo(toX(x), sy)
     else ctx.moveTo(toX(x), sy)
     penDown = true
+    lastY = rawY
   }
   ctx.stroke()
   ctx.setLineDash([])

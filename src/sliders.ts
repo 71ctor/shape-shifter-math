@@ -51,19 +51,22 @@ export function nudge(value: number, direction: 1 | -1, min: number, max: number
 //   The box itself is left alone, so typing "0." on the way to "0.95" works.
 // - On Enter or leaving the box: the box shows the value that is really used,
 //   e.g. 9 becomes 3 for a. The 'change' event also updates the description.
+// min and max may be functions, for ranges the student can change (Graph Lab sliders).
 export function attachNumberBox(
   box: HTMLInputElement,
-  min: number,
-  max: number,
+  min: number | (() => number),
+  max: number | (() => number),
   current: () => number,
   apply: (v: number) => void,
 ): void {
-  const read = () => clampExact(box.value === '' ? NaN : Number(box.value), min, max)
+  const lo = () => (typeof min === 'function' ? min() : min)
+  const hi = () => (typeof max === 'function' ? max() : max)
+  const read = () => clampExact(box.value === '' ? NaN : Number(box.value), lo(), hi())
 
   // Arrow up or down: 0.1 from the current exact value. The box uses step="any",
   // so typed values never count as invalid, and we do the stepping ourselves.
   const step = (direction: 1 | -1) => {
-    const v = nudge(current(), direction, min, max)
+    const v = nudge(current(), direction, lo(), hi())
     apply(v)
     box.value = String(v)
   }

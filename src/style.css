@@ -609,6 +609,202 @@ select {
 
 /* ---------- Phones ---------- */
 
+/* ---------- Graph Lab ---------- */
+
+/* Phones: the graph first, then the formulas. Wide screens: formulas on the
+   left (420 px), the graph filling the rest at full height. */
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+.lab-graph {
+  order: -1;
+}
+
+@media (min-width: 900px) {
+  .lab {
+    grid-template-columns: 420px minmax(0, 1fr);
+  }
+  .lab-graph {
+    order: 0;
+  }
+  .lab-graph canvas {
+    aspect-ratio: auto;
+    height: calc(100vh - 13rem);
+    min-height: 420px;
+  }
+}
+
+#lab-graph.can-pan {
+  cursor: grab;
+}
+
+.lab-rows {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One row: colour dot, formula box, delete button; the error line underneath. */
+.lab-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+
+/* The dot shows the curve colour (3:1 or more on the card in both themes).
+   Filled = shown on the graph, hollow ring = hidden, so it is not colour alone. */
+.panel .lab-dot {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  border: 3px solid var(--dot);
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.panel .lab-dot[aria-pressed='false'] {
+  background: transparent;
+}
+
+.lab-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  box-sizing: border-box;
+  border: 1px solid var(--line); /* 4.8:1 light, 5.1:1 dark */
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: 600 var(--t-md) var(--body);
+}
+
+.lab-input[aria-invalid='true'] {
+  border-color: var(--wrong); /* 6.5:1 light, 5.7:1 dark, plus the message in words */
+}
+
+.panel .lab-delete {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: var(--t-md);
+}
+
+.lab-error {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--wrong);
+  font-size: var(--t-sm);
+}
+
+.lab-error:empty {
+  display: none;
+}
+
+/* Key points and constant values under a row, and its sliders. */
+.lab-points {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--muted); /* 7.6:1 light, 7.8:1 dark on the card */
+  font-size: var(--t-sm);
+}
+
+.lab-points:empty {
+  display: none;
+}
+
+.lab-sliders {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: var(--s2);
+}
+
+.lab-sliders:empty {
+  display: none;
+}
+
+.lab-slider {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+
+.lab-slider label {
+  font-weight: 700;
+}
+
+.lab-slider input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.lab-range {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.lab-range input {
+  width: 4.5rem;
+  height: 32px; /* above the 24px minimum target size */
+  padding: 0 var(--s1);
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+}
+
+/* On-screen keypad: a grid of keys, 40px tall for fingers. */
+.lab-keypad {
+  display: grid;
+  gap: var(--s1);
+  margin-top: var(--s3);
+}
+
+.lab-keyrow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--s1);
+}
+
+.panel .lab-key {
+  min-height: 40px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.lab-keyrow:last-child .lab-key {
+  grid-column: 1 / -1; /* the new-formula key spans the row */
+}
+
+.lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.lab-summary {
+  margin-top: var(--s3);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
 @media (max-width: 480px) {
   #app {
     padding: var(--s4);

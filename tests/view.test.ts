@@ -1,7 +1,7 @@
 // Tests for the zoom and pan maths in src/graph.ts.
 import { describe, it, expect } from 'vitest'
 import {
-  DEFAULT_VIEW, MIN_HALF, MAX_HALF, zoomView, panView, screenToWorld, niceStep, ticks, formatTick, describeView,
+  DEFAULT_VIEW, MIN_HALF, MAX_HALF, zoomView, panView, screenToWorld, niceStep, ticks, formatTick, describeView, breakBetween, worldToScreen,
 } from '../src/graph.ts'
 
 describe('zoomView', () => {
@@ -58,5 +58,26 @@ describe('axis labels adapt to the view', () => {
     expect(formatTick(-20, 20)).toBe('−20')
     expect(formatTick(3, 0.5)).toBe('3') // no "3.0"
     expect(formatTick(2.5, 0.5)).toBe('2.5')
+  })
+})
+
+describe('breakBetween (no line across an asymptote)', () => {
+  it('breaks the line across an asymptote but not along a steep curve', () => {
+    expect(breakBetween(-500, 900, 600)).toBe(true) // 1/x jumping from far above to far below
+    expect(breakBetween(900, -500, 600)).toBe(true) // and the other way
+    expect(breakBetween(-50, 30, 600)).toBe(false) // one point on screen
+    expect(breakBetween(700, 900, 600)).toBe(false) // both below, same side
+  })
+})
+
+describe('worldToScreen', () => {
+  it('is the exact opposite of screenToWorld', () => {
+    const v = panView(zoomView(DEFAULT_VIEW, 0.5), 2, 1)
+    for (const [px, py] of [[0, 0], [400, 400], [123, 321]]) {
+      const w = screenToWorld(v, px, py, 400, 400)
+      const back = worldToScreen(v, w.x, w.y, 400, 400)
+      expect(back.x).toBeCloseTo(px)
+      expect(back.y).toBeCloseTo(py)
+    }
   })
 })
