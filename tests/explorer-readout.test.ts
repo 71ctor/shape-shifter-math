@@ -28,7 +28,7 @@ describe('readout and drawSpec: x^2 at x = 3', () => {
   })
   it('top tangent is y = 6x - 9 and the bottom marker is at (3, 6)', () => {
     const d = drawSpec(s)
-    expect(d.top.point).toEqual({ x: 3, y: 9 })
+    expect(d.top.point).toEqual({ x: 3, y: 9, hollow: false })
     expect(d.top.tangent!(0)).toBe(-9)
     expect(d.top.tangent!(3)).toBe(9)
     expect(d.top.tangent!(2)).toBe(3)
@@ -48,7 +48,7 @@ describe('moving the point keeps everything in step', () => {
     for (const x of [-2, -0.5, 0, 1, 4.5]) {
       const s = stateOf('x^2', x)
       const d = drawSpec(s)
-      expect(d.top.point).toEqual({ x, y: x * x })
+      expect(d.top.point).toEqual({ x, y: x * x, hollow: false })
       expect(d.bottom.marker).toEqual({ x, y: 2 * x })
       expect(d.top.tangent!(x)).toBeCloseTo(x * x, 12)
       expect(readout(s).slope).toBe(String(Number((2 * x).toPrecision(3))).replace('-0', '0'))
@@ -62,7 +62,7 @@ describe('abs(x) at 0: no tangent, the readout says why', () => {
     const d = drawSpec(s)
     expect(d.top.tangent).toBeNull()
     expect(d.bottom.marker).toBeNull()
-    expect(d.top.point).toEqual({ x: 0, y: 0 })
+    expect(d.top.point).toEqual({ x: 0, y: 0, hollow: false })
   })
   it('says there is no slope and gives the reason', () => {
     const r = readout(s)
@@ -71,6 +71,15 @@ describe('abs(x) at 0: no tangent, the readout says why', () => {
     expect(r.note).toMatch(/corner/)
     expect(describeTop(s)).toContain('No tangent line is drawn')
     expect(describeBottom(s)).toContain('no marker')
+  })
+})
+
+describe('a point where f is undefined is hollow and has no tangent', () => {
+  it('1/x at 0', () => {
+    const d = drawSpec(stateOf('1/x', 0))
+    expect(d.top.point).toEqual({ x: 0, y: 0, hollow: true })
+    expect(d.top.tangent).toBeNull()
+    expect(d.bottom.marker).toBeNull()
   })
 })
 
