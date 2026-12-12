@@ -6,6 +6,8 @@ import type { Concept, Exercise } from '../content/schema.ts'
 import { parseRow } from '../lab/parse.ts'
 import { compile, freeVariables } from '../lab/evaluate.ts'
 import { createExplorerState } from './state.ts'
+import { riemannSum, exactIntegral } from '../engine/integrate.ts'
+import { parseFunction } from '../engine/expression.ts'
 
 export const ANSWER_TOLERANCE = 1e-6 // relative to the slope, at least 1e-6 absolute
 export const MIN_ROUNDED_DECIMALS = 3 // a typed decimal with at least this many places may be a rounded answer
@@ -31,10 +33,21 @@ export function parseAnswer(typed: string): ParsedAnswer {
   return { ok: true, value, decimals: plain ? plain[1].length : null }
 }
 
-export type Expected = { kind: 'slope'; slope: number } | { kind: 'none'; reason: string }
+export type Expected = { kind: 'slope'; slope: number } | { kind: 'value'; value: number; label: string } | { kind: 'none'; reason: string }
 
 // What the engine says about the exercise: a slope, or that there is no slope (a corner, a jump, a gap).
 export function expectedOf(exercise: Exercise): Expected {
+  if (exercise.kind === 'area') {
+    // Area exercises: the sum comes from riemannSum, the exact area from the antiderivative.
+    const f = parseFunction(exercise.expression)
+    if (!f.ok) return { kind: 'none', reason: f.message }
+    if (exercise.ask === 'exact') {
+      const v = exactIntegral(f.tree, exercise.a, exercise.b)
+      return v === null ? { kind: 'none', reason: 'No exact area is known for this function.' } : { kind: 'value', value: v, label: 'area' }
+    }
+    const r = riemannSum(f.fn, exercise.a, exercise.b, exercise.n, exercise.rule)
+    return r.ok ? { kind: 'value', value: r.sum, label: 'sum' } : { kind: 'none', reason: r.message }
+  }
   const store = createExplorerState(exercise.expression)
   store.setSelectedX(exercise.x0)
   const t = store.getState().tangent
@@ -55,7 +68,8 @@ export function checkAnswer(concept: Concept, exerciseIndex: number, typed: stri
   if (expected.kind === 'none') {
     return { ok: true, correct: false, expected: NaN, message: `Not quite. ${exercise.hint}` }
   }
-  const slope = expected.slope
+  const slope = expected.kind === 'slope' ? expected.slope : expected.value
+  const what = expected.kind === 'slope' ? 'slope' : 'value'
   const exact = Math.abs(answer.value - slope) <= ANSWER_TOLERANCE * Math.max(1, Math.abs(slope))
   const rounded = answer.decimals !== null && answer.decimals >= MIN_ROUNDED_DECIMALS && Math.abs(answer.value - slope) <= 0.5 * Math.pow(10, -answer.decimals) + 1e-12
   const correct = exact || rounded
@@ -63,7 +77,7 @@ export function checkAnswer(concept: Concept, exerciseIndex: number, typed: stri
     ok: true,
     correct,
     expected: slope,
-    message: correct ? 'Correct. The engine finds the same slope.' : `Not quite. ${exercise.hint}`,
+    message: correct ? `Correct. The engine finds the same ${what}.` : `Not quite. ${exercise.hint}`,
   }
 }
 
@@ -72,12 +86,14 @@ export function checkNoSlope(concept: Concept, exerciseIndex: number): Answer {
   const exercise = concept.exercises[exerciseIndex]
   const expected = expectedOf(exercise)
   if (expected.kind === 'none') return { ok: true, correct: true, expected: NaN, message: `Correct. ${expected.reason}` }
-  return { ok: true, correct: false, expected: expected.slope, message: `Not quite. ${exercise.hint}` }
+  return { ok: true, correct: false, expected: expected.kind === 'slope' ? expected.slope : NaN, message: `Not quite. ${exercise.hint}` }
 }
 
 export function revealText(concept: Concept, exerciseIndex: number): string {
   const e = expectedOf(concept.exercises[exerciseIndex])
-  return e.kind === 'slope' ? `The slope is ${Number(e.slope.toPrecision(6))}.` : `There is no slope here. ${e.reason}`
+  if (e.kind === 'slope') return `The slope is ${Number(e.slope.toPrecision(6))}.`
+  if (e.kind === 'value') return `The ${e.label} is ${Number(e.value.toPrecision(6))}.`
+  return `There is no slope here. ${e.reason}`
 }
 
 // ---------------------------------------------------------------------------

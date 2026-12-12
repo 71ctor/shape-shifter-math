@@ -4,6 +4,7 @@ import type { Concept } from '../schema.ts'
 export const derivative: Concept = {
   id: 'derivative',
   title: 'The derivative',
+  topic: 'Derivatives',
   category: 'Calculus',
   difficulty: 'beginner',
   prerequisites: ['functions', 'graphs', 'slope'],
