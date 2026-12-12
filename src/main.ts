@@ -319,9 +319,13 @@ function route(moveFocus: boolean): void {
 
 // The Explorer link: #explorer?f=x%5E2&x=3. It is read on load and when a link is pasted into this tab, and
 // written (with replaceState, at most 3 times a second) while the Explorer changes. It holds maths state only.
+// `lastHash` is the last address this code wrote or read. If the address is something else (a link was just pasted),
+// a late write must not overwrite it.
+let lastHash = location.hash
 const writeShare = createThrottle(() => {
-  if (!location.hash.startsWith('#explorer')) return
+  if (!location.hash.startsWith('#explorer') || location.hash !== lastHash) return
   history.replaceState(null, '', '#' + encodeShare(explorer.getShare()))
+  lastHash = location.hash
 }, 333)
 let applying = false
 function applyHash(): void {
@@ -332,9 +336,10 @@ function applyHash(): void {
   try { explorer.applyShare(share) } finally { applying = false }
 }
 explorer.onShare(() => { if (!applying && location.hash.startsWith('#explorer')) writeShare() })
-window.addEventListener('hashchange', () => { applyHash(); route(true) })
+window.addEventListener('hashchange', () => { applyHash(); lastHash = location.hash; route(true) })
 applyHash()
 if (isExplorerHash(location.hash) && !location.hash.startsWith('#explorer')) history.replaceState(null, '', '#explorer?' + location.hash.slice(1))
+lastHash = location.hash
 route(false)
 
 // --- Hint ---
