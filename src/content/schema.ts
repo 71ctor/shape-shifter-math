@@ -1,0 +1,158 @@
+// schema.ts: the shape of one learning concept, matching section 7.4 of the vision document.
+// Content is data, so a new topic is a new file in src/content/concepts/, not new app code.
+// No DOM code and no external library here.
+
+export type Difficulty = 'beginner' | 'intermediate' | 'advanced'
+
+// The seven steps of an explanation, in teaching order (vision document 3.4).
+export const STEP_KEYS = ['intuition', 'visualisation', 'definition', 'interaction', 'workedExample', 'application', 'practice'] as const
+export type StepKey = (typeof STEP_KEYS)[number]
+
+export interface ExplanationStep {
+  title: string
+  text: string[] // short paragraphs
+}
+
+export interface Definition {
+  term: string
+  text: string
+}
+
+export interface NotationItem {
+  symbol: string
+  meaning: string
+}
+
+export interface VisualisationConfig {
+  kind: 'function-and-derivative'
+  expression: string // the function the explorer starts with
+  xRange: [number, number]
+  selectedX: number
+  showTangent: boolean
+  showDerivative: boolean
+}
+
+export interface InteractiveParameter {
+  name: string
+  label: string
+  min: number
+  max: number
+  step: number
+  default: number
+}
+
+export interface WorkedExample {
+  title: string
+  expression: string
+  x0: number
+  steps: string[]
+  slope: number // the slope the example states at x0
+  line: string // the tangent line the example states, for example "y = 6x - 9"
+}
+
+export interface Exercise {
+  prompt: string
+  expression: string
+  x0: number
+  answer: number // the slope at x0
+  hint: string
+}
+
+export interface Application {
+  title: string
+  text: string
+}
+
+export interface Concept {
+  id: string
+  title: string
+  category: string
+  difficulty: Difficulty
+  prerequisites: string[] // ids of other concepts
+  objectives: string[]
+  explanation: Record<StepKey, ExplanationStep>
+  definitions: Definition[]
+  expressions: string[] // key formulas, in parser notation
+  notation: NotationItem[]
+  visualisation: VisualisationConfig
+  parameters: InteractiveParameter[]
+  workedExamples: WorkedExample[]
+  exercises: Exercise[]
+  applications: Application[]
+  related: string[] // ids of other concepts
+}
+
+// Topics that exist in the long term plan. A concept may name them as prerequisites or
+// related topics before their own file exists.
+export const CATALOG_IDS: readonly string[] = [
+  'numbers', 'functions', 'graphs', 'transformations', 'slope', 'limits', 'derivative',
+  'integration', 'vectors', 'matrices', 'probability', 'statistics', 'optimisation', 'differential-equations',
+]
+
+export type Validation = { ok: true } | { ok: false; errors: string[] }
+
+const isString = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isStringList = (v: unknown, min = 1): v is string[] => Array.isArray(v) && v.length >= min && v.every(isString)
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+// Checks a concept against the schema. `knownIds` are the ids a prerequisite or related
+// entry may point to (the catalogue plus the concepts that exist).
+export function validateConcept(input: unknown, knownIds: readonly string[] = CATALOG_IDS): Validation {
+  const errors: string[] = []
+  const need = (ok: boolean, message: string) => { if (!ok) errors.push(message) }
+  if (!isObject(input)) return { ok: false, errors: ['The concept must be an object.'] }
+  const c = input
+
+  need(isString(c.id) && /^[a-z0-9-]+$/.test(c.id as string), 'id must be lower case letters, digits and dashes.')
+  need(isString(c.title), 'title is missing.')
+  need(isString(c.category), 'category is missing.')
+  need(['beginner', 'intermediate', 'advanced'].includes(c.difficulty as string), 'difficulty must be beginner, intermediate or advanced.')
+  need(isStringList(c.objectives), 'objectives must list at least one objective.')
+  need(isStringList(c.expressions), 'expressions must list at least one expression.')
+
+  for (const key of ['prerequisites', 'related'] as const) {
+    const list = c[key]
+    if (!Array.isArray(list) || !list.every(isString)) errors.push(`${key} must be a list of concept ids.`)
+    else for (const id of list as string[]) need(id !== c.id && knownIds.includes(id), `${key} has an unknown or self id: ${id}.`)
+  }
+
+  if (!isObject(c.explanation)) errors.push('explanation is missing.')
+  else {
+    for (const key of STEP_KEYS) {
+      const step = (c.explanation as Record<string, unknown>)[key]
+      need(isObject(step) && isString(step.title) && isStringList(step.text), `explanation.${key} needs a title and at least one paragraph.`)
+    }
+  }
+
+  need(Array.isArray(c.definitions) && c.definitions.length >= 1 && c.definitions.every((d) => isObject(d) && isString(d.term) && isString(d.text)), 'definitions need at least one term with text.')
+  need(Array.isArray(c.notation) && c.notation.length >= 1 && c.notation.every((n) => isObject(n) && isString(n.symbol) && isString(n.meaning)), 'notation needs at least one symbol with a meaning.')
+
+  const v = c.visualisation
+  need(
+    isObject(v) && v.kind === 'function-and-derivative' && isString(v.expression) &&
+      Array.isArray(v.xRange) && v.xRange.length === 2 && isNumber(v.xRange[0]) && isNumber(v.xRange[1]) && (v.xRange[0] as number) < (v.xRange[1] as number) &&
+      isNumber(v.selectedX) && typeof v.showTangent === 'boolean' && typeof v.showDerivative === 'boolean',
+    'visualisation needs kind, expression, a valid xRange, selectedX, showTangent and showDerivative.',
+  )
+
+  need(
+    Array.isArray(c.parameters) &&
+      c.parameters.every((p) => isObject(p) && isString(p.name) && isString(p.label) && isNumber(p.min) && isNumber(p.max) && isNumber(p.step) && isNumber(p.default) && (p.min as number) < (p.max as number) && (p.default as number) >= (p.min as number) && (p.default as number) <= (p.max as number) && (p.step as number) > 0),
+    'parameters must each have a name, label, min below max, a positive step and a default inside the range.',
+  )
+
+  need(
+    Array.isArray(c.workedExamples) && c.workedExamples.length >= 1 &&
+      c.workedExamples.every((e) => isObject(e) && isString(e.title) && isString(e.expression) && isNumber(e.x0) && isStringList(e.steps) && isNumber(e.slope) && isString(e.line)),
+    'workedExamples need at least one example with title, expression, x0, steps, slope and line.',
+  )
+  need(
+    Array.isArray(c.exercises) && c.exercises.length >= 1 &&
+      c.exercises.every((e) => isObject(e) && isString(e.prompt) && isString(e.expression) && isNumber(e.x0) && isNumber(e.answer) && isString(e.hint)),
+    'exercises need at least one exercise with prompt, expression, x0, answer and hint.',
+  )
+  need(Array.isArray(c.applications) && c.applications.length >= 1 && c.applications.every((a) => isObject(a) && isString(a.title) && isString(a.text)), 'applications need at least one entry with title and text.')
+
+  return errors.length === 0 ? { ok: true } : { ok: false, errors }
+}
