@@ -1,7 +1,8 @@
 // view.ts: the Explorer screen. Two canvases (f on top, f' below), a readout, the
 // expression box and the explanation. All numbers come from the state store; this file
 // only draws and listens. The drawing itself is done by the helpers in ../graph.ts.
-import { drawGraph, attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
+import { attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
+import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput } from './input.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, describeTop, describeBottom, readout, toNotation } from './readout.ts'
@@ -90,6 +91,10 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   }, { pan: false })
   bottom.tabIndex = 0
   const handle = q<HTMLElement>('#explorer-handle')
+  // Each graph keeps its backdrop and curve in an offscreen layer: moving the point only
+  // redraws the tangent, the point and the marker on top of it.
+  const topGraph = createLayeredGraph(top)
+  const bottomGraph = createLayeredGraph(bottom)
 
   // Sliders rewrite the box through the same path as typing. Typing or a chip hides them.
   let fromSliders = false
@@ -109,14 +114,23 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     const spec = drawSpec(s)
     const view = controls.view()
     const topCurves: Curve[] = [{ fn: spec.top.curve, color: c.f, width: 3 }]
-    if (spec.top.tangent) topCurves.push({ fn: spec.top.tangent, color: c.tangent, width: 2.5, dashed: true })
+    const topOverlays: Curve[] = spec.top.tangent && spec.top.tangentLine
+      ? [{ fn: spec.top.tangent, line: spec.top.tangentLine, color: c.tangent, width: 2.5, dashed: true }]
+      : []
     const topPoints: Point[] = spec.top.point ? [{ ...spec.top.point, color: c.tangent, shape: 'circle' }] : []
-    drawGraph(top, topCurves, c.graph, topPoints, view)
+    topGraph.draw({ key: `f:${s.expression}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
     placeHandle(spec.top.point, view)
 
     const bottomCurves: Curve[] = spec.bottom.curve ? [{ fn: spec.bottom.curve, color: c.derivative, width: 2 }] : []
     const bottomPoints: Point[] = spec.bottom.marker ? [{ ...spec.bottom.marker, color: c.derivative, shape: 'square' }] : []
-    drawGraph(bottom, bottomCurves, c.graph, bottomPoints, { cx: view.cx, cy: 0, half: view.half })
+    bottomGraph.draw({
+      key: `d:${s.derivativeText || s.derivativeError}`,
+      curves: bottomCurves,
+      overlays: [],
+      points: bottomPoints,
+      colors: c.graph,
+      view: { cx: view.cx, cy: 0, half: view.half },
+    })
 
     q('#explorer-f-text').textContent = `f(x) = ${toNotation(s.expression)}`
     q('#explorer-d-text').textContent = s.derivativeFn ? `f′(x) = ${toNotation(s.derivativeText)}` : '(not available)'
@@ -210,7 +224,16 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     observer.observe(top)
     observer.observe(bottom)
   }
-  store.subscribe(render)
+  // Moves arrive faster than the screen refreshes, so redraws are batched: one per frame.
+  let frame = 0
+  store.subscribe(() => {
+    if (typeof requestAnimationFrame === 'undefined') return render()
+    if (frame) return
+    frame = requestAnimationFrame(() => {
+      frame = 0
+      render()
+    })
+  })
   render()
 
   return { render, store, setExpression: (text: string) => expressionInput.set(text) }
