@@ -5,6 +5,7 @@ import { memoryStorage } from '../../src/storage.ts'
 
 const derivative = getConcept('derivative')!
 const riemann = getConcept('riemann-sum')!
+const limits = getConcept('limits')!
 
 describe('progress store', () => {
   it('a finished lesson is still there after loading again', () => {
@@ -38,6 +39,9 @@ describe('prerequisites', () => {
     expect(missingPrerequisites(riemann, CONCEPTS, finishLesson({}, 'derivative', 0, 5))).toEqual([])
   })
   it('topics that are not lessons here are not suggested', () => {
-    expect(missingPrerequisites(derivative, CONCEPTS, {})).toEqual([])
+    expect(missingPrerequisites(limits, CONCEPTS, {})).toEqual([])
+  })
+  it('the derivative lesson suggests the limits lesson first', () => {
+    expect(missingPrerequisites(derivative, CONCEPTS, {})).toEqual([limits])
   })
 })

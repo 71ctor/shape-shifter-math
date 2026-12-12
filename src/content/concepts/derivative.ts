@@ -7,7 +7,7 @@ export const derivative: Concept = {
   topic: 'Derivatives',
   category: 'Calculus',
   difficulty: 'beginner',
-  prerequisites: ['functions', 'graphs', 'slope'],
+  prerequisites: ['functions', 'graphs', 'slope', 'limits'],
   objectives: [
     'Say what the slope of a curve at one point means.',
     'Read the derivative value as the slope of the tangent line.',

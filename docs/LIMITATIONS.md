@@ -160,3 +160,8 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 
 * A lesson counts as finished when its practice round is finished, with any score (a round of revealed answers counts, as 0). The best score is kept. Stored in this browser only.
 * Only prerequisites that are lessons here are suggested (derivative before Riemann sums). Topics such as "functions" or "slope" have no lesson. The learner can always continue.
+
+## Limits lesson
+
+* Exercise answers come from the numerical limit estimate, rounded to 6 decimals, so the lesson says "about". "No limit here" is right when the sides disagree or the values grow without bound.
+* The lesson graph uses a fixed view around a, with one marker 0.5 away on each side. The step by step walk is in the Explorer limit mode. The derivative lesson now names limits as a prerequisite, so Learn suggests it, and limits is the first lesson in the list.

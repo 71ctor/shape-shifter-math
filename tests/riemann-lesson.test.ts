@@ -13,7 +13,7 @@ const known = [...CATALOG_IDS, ...CONCEPTS.map((c) => c.id)]
 describe('the Riemann sum lesson', () => {
   it('is listed and validates, and so does the derivative lesson', () => {
     expect(getConcept('riemann-sum')).toBe(lesson)
-    expect(CONCEPTS.length).toBe(2)
+    expect(CONCEPTS.length).toBe(3)
     expect(validateConcept(lesson, known)).toEqual({ ok: true })
     expect(validateConcept(derivativeLesson, known)).toEqual({ ok: true })
   })
