@@ -5,6 +5,8 @@ import { drawGraph, attachViewControls, type GraphColors, type Curve, type Point
 import { createExpressionInput } from './input.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, describeTop, describeBottom, readout, toNotation } from './readout.ts'
+import { CONCEPTS, getConcept } from '../content/index.ts'
+import { DEFAULT_X } from './pointer.ts'
 import { explainSlope, type Level } from '../engine/explain.ts'
 import { createParamControls } from './params.ts'
 import { pointerToX, nextX, visibleRange } from './pointer.ts'
@@ -45,9 +47,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
         </div>
       </div>
       <div class="explorer-side">
-        <section class="panel" aria-label="Function input"><div id="explorer-input-box"></div></section>
-        <section class="panel" aria-label="Parameters"><div id="explorer-params"></div></section>
-        <section class="panel" aria-labelledby="explorer-read-title">
+        <section class="panel ex-input" aria-label="Function input"><div id="explorer-input-box"></div></section>
+        <section class="panel ex-params" aria-label="Parameters"><div id="explorer-params"></div></section>
+        <section class="panel ex-read" aria-labelledby="explorer-read-title">
           <h3 id="explorer-read-title" class="explorer-h">At the selected point</h3>
           <label class="explorer-label" for="explorer-x">x (type a value, or click a graph)</label>
           <input id="explorer-x" class="explorer-input" type="number" step="any" min="${-X_LIMIT}" max="${X_LIMIT}" />
@@ -58,7 +60,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           </dl>
           <p id="explorer-note" class="explorer-note"></p>
         </section>
-        <section class="panel" aria-labelledby="explorer-explain-title">
+        <section class="panel ex-explain" aria-labelledby="explorer-explain-title">
           <h3 id="explorer-explain-title" class="explorer-h">What this means</h3>
           <label class="explorer-label" for="explorer-level">Explanation style</label>
           <select id="explorer-level" class="explorer-select">
@@ -67,6 +69,11 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <option value="notation">Notation</option>
           </select>
           <div id="explorer-explain" class="explorer-explain" aria-live="polite"></div>
+        </section>
+        <section class="panel ex-related" aria-labelledby="explorer-related-title">
+          <h3 id="explorer-related-title" class="explorer-h">Related concepts</h3>
+          <ul id="explorer-related" class="explorer-related"></ul>
+          <button id="explorer-reset" class="explorer-reset" type="button">Reset the explorer</button>
         </section>
       </div>
     </div>
@@ -181,6 +188,30 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     if (Number.isFinite(v)) store.setSelectedX(Math.min(X_LIMIT, Math.max(-X_LIMIT, v)))
   })
   level.addEventListener('change', render)
+
+  // Related concepts come from the content data (src/content), not from this file.
+  const related = getConcept('derivative')?.related ?? []
+  q('#explorer-related').innerHTML = related
+    .map((id) => {
+      const known = CONCEPTS.find((c) => c.id === id)
+      const title = known ? known.title : id.replace(/-/g, ' ').replace(/^./, (ch) => ch.toUpperCase())
+      return `<li>${escapeHtml(title)}${known ? '' : ' <span class="explorer-soon">(coming later)</span>'}</li>`
+    })
+    .join('')
+
+  // Reset: back to x^2, the point at x = 1, the sliders hidden and the default view.
+  q('#explorer-reset').addEventListener('click', () => {
+    expressionInput.set('x^2')
+    store.setSelectedX(DEFAULT_X)
+    q<HTMLButtonElement>('#explorer-view .view-reset').click()
+  })
+
+  // Canvases follow their container: redraw whenever their size changes.
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(() => render())
+    observer.observe(top)
+    observer.observe(bottom)
+  }
   store.subscribe(render)
   render()
 

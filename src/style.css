@@ -1129,16 +1129,45 @@ a.button {
   align-items: start;
 }
 
-@media (min-width: 900px) {
+.explorer-graphs {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+
+/* Phones and tablets: one column in the order of the learner's journey. The side panels
+   join the grid directly, so the input comes first, then the graphs, then the readout. */
+.explorer-side {
+  display: contents;
+}
+.ex-input { order: 1; }
+.explorer-graphs { order: 2; }
+.ex-read { order: 3; }
+.ex-params { order: 4; }
+.ex-explain { order: 5; }
+.ex-related { order: 6; }
+
+/* Desktop: graphs on the left, the supporting panel on the right. */
+@media (min-width: 1000px) {
   .explorer-grid {
     grid-template-columns: minmax(0, 1fr) 360px;
   }
+  .explorer-side {
+    display: grid;
+    gap: var(--s5);
+    order: 2;
+    min-width: 0;
+  }
+  .explorer-graphs {
+    order: 1;
+  }
+  .ex-input, .ex-read, .ex-params, .ex-explain, .ex-related {
+    order: 0;
+  }
 }
 
-.explorer-graphs,
-.explorer-side {
-  display: grid;
-  gap: var(--s5);
+.explorer-grid * {
+  min-width: 0;
 }
 
 .explorer-graphs .graph-panel canvas {
@@ -1236,4 +1265,35 @@ a.button {
 #explorer-top,
 #explorer-bottom {
   cursor: ew-resize;
+}
+
+.explorer-related {
+  margin: 0 0 var(--s4);
+  padding-left: var(--s5);
+}
+
+.explorer-soon {
+  color: var(--muted);
+}
+
+.explorer-reset {
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* No motion is used in the Explorer; this keeps it that way if a transition is added later. */
+@media (prefers-reduced-motion: reduce) {
+  .explorer-grid *,
+  .explorer-grid *::before,
+  .explorer-grid *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
