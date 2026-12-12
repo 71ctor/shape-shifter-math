@@ -4,6 +4,7 @@
 import type { Node } from '../lab/parse.ts'
 import { simplify, toText } from './derivative.ts'
 import { compile } from '../lab/evaluate.ts'
+import { findPole } from './poles.ts'
 
 export type Rule = 'left' | 'right' | 'midpoint'
 
@@ -24,6 +25,10 @@ export function riemannSum(f: (x: number) => number, a: number, b: number, n: nu
   if (!Number.isFinite(a) || !Number.isFinite(b)) return { ok: false, message: 'The bounds must be numbers.' }
   if (!(a < b)) return { ok: false, message: 'The lower bound a must be smaller than the upper bound b.' }
   if (!Number.isInteger(n) || n < 1 || n > MAX_N) return { ok: false, message: `The number of rectangles must be a whole number from 1 to ${MAX_N}.` }
+  const pole = findPole(f, a, b)
+  if (pole !== null) {
+    return { ok: false, message: `f has a pole near x = ${Number(pole.toPrecision(4))}, so this area is not a finite number.` }
+  }
   const width = (b - a) / n
   const rects: Rect[] = []
   let sum = 0
