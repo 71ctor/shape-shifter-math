@@ -365,7 +365,7 @@ export function attachViewControls(
   bar: HTMLElement,
   onChange: () => void,
   options: { pan: boolean },
-): { view: () => View } {
+): { view: () => View; setView: (v: View) => void } {
   let view = DEFAULT_VIEW
 
   bar.innerHTML = `
@@ -451,5 +451,7 @@ export function attachViewControls(
   })
 
   caption()
-  return { view: () => view }
+  // Sets the view from outside (a shared link). The numbers are kept inside the zoom and pan limits.
+  const setView = (v: View) => set({ cx: clamp(v.cx, -MAX_CENTRE, MAX_CENTRE), cy: clamp(v.cy, -MAX_CENTRE, MAX_CENTRE), half: clamp(v.half, MIN_HALF, MAX_HALF) })
+  return { view: () => view, setView }
 }

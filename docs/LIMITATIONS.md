@@ -102,3 +102,10 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * f″ (`src/explorer/second.ts`) is the exact derivative of the exact f′, using the same `derivative` function twice. It is never a numerical second difference. It is computed once for each f′ tree and remembered, so moving the point only evaluates it.
 * "f″ = 0" is decided by a tolerance of 1e-9 (ZERO). To say whether a zero is an inflection point, f″ is looked at 0.001 (relative, at least 0.001) to each side of x. This only picks the sentence; it is not used for any value shown. If f″ is 0 on both sides, or one side has no value, the text says only that a change of sign is needed.
 * Only the second derivative exists; no third or higher. It is not part of the screen reader live summary (the graph label includes the explanation). Not checked: phone layout of the third graph.
+
+## Share link
+
+* The Explorer address looks like `#explorer?f=x%5E2&x=3`. It can also hold `g`, `cx`, `cy`, `half` (the view), `sec` (the secant step, 0 to 1) and `d2=1` (f″ shown). Nothing else is written, and unknown keys are ignored. A bare `#f=x%5E2&x=3` is also read, and becomes `#explorer?...`.
+* A value that does not parse or is out of range is left out, so the default stays (no error popup). x is clamped to ±100, the view must be inside the zoom and pan limits, functions are at most 200 characters and must parse with the normal parser, so code is never run.
+* The address is written with `history.replaceState` at most 3 times a second (333 ms), so Back is not filled. A link lacking g, sec or d2 switches those off. The Learn view, the simulations and the parameter sliders are not stored: a link made with the sliders open carries the final function text instead.
+* Not checked: copy and paste in other browsers, and very long links in chat apps.
