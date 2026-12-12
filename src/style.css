@@ -1062,3 +1062,60 @@ a.button {
 .kc-wrong .kc-feedback {
   color: var(--wrong); /* 6.5:1 light, 5.7:1 dark */
 }
+
+/* ---------- Explorer: expression box ---------- */
+
+.explorer-label {
+  display: block;
+  margin-bottom: var(--s2, 8px);
+  font-weight: 700;
+}
+
+.explorer-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+.explorer-input[aria-invalid] {
+  border-color: var(--wrong);
+}
+
+.explorer-help {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.explorer-error {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  color: var(--wrong); /* 6.5:1 on the card */
+  font-weight: 600;
+}
+
+.explorer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.explorer-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  cursor: pointer;
+}
