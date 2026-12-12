@@ -82,3 +82,10 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * Learn lists every concept in `src/content/index.ts` in a lesson picker. Two lessons exist: The derivative and Area under a curve (Riemann sums). A lesson is either a slope lesson (`function-and-derivative` visualisation) or an area lesson (`riemann-sum` visualisation); the step rendering code is the same for both.
 * Area practice answers are checked by `riemannSum` (for a sum) or the exact antiderivative (for an exact area), never by a stored string. If no antiderivative is known, an exact area exercise cannot be answered, so content must only ask for one where it is known (a test checks this).
 * The Riemann lesson graph shows the rectangles fixed by the lesson (a, b, n and the rule). To change them, open the Integration view. Progress is not saved between visits.
+
+## Secant line
+
+* The secant (`secantAt` in `src/engine/secant.ts`) uses only f, so the exact f′(x) is never replaced by it. The secant slope is always labelled approximate and f′(x) exact.
+* h runs from 2 down to 0.001 (H_MAX, H_MIN) on a log scale. h is positive in the Explorer; `secantAt` itself also accepts a negative h.
+* If f has no value at x or at x + h, there is no secant line, and the reason is shown. The secant is dotted and the point at x + h is a ring, so it differs from the dashed tangent by pattern, not colour.
+* Not checked: the secant on a phone, and the secant announced by a screen reader (the slider has a text value, the readout is not in the live region).

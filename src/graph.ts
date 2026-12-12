@@ -16,6 +16,7 @@ export interface Curve {
   color: string
   width: number
   dashed?: boolean
+  dots?: boolean // a dotted line (short dashes), so a second line differs from a dashed one by pattern
 }
 
 // A dot drawn on top of the curves, e.g. the point where Simulation 2 measures the slope.
@@ -327,7 +328,7 @@ export function paintCurve(
 ): void {
   ctx.strokeStyle = curve.color
   ctx.lineWidth = curve.width
-  ctx.setLineDash(curve.dashed ? [6, 6] : [])
+  ctx.setLineDash(curve.dots ? [2, 5] : curve.dashed ? [6, 6] : [])
   ctx.beginPath()
   for (const segment of segments ?? (curve.line ? lineSegment(curve.line, view, w, h) : curveSegments(curve.fn, view, w, h))) {
     segment.forEach(([sx, sy], i) => (i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy)))

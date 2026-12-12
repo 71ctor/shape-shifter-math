@@ -13,6 +13,7 @@ import { createParamControls } from './params.ts'
 import { skipLink } from './skip.ts'
 import { createAnnouncer, describeExplorer } from './announce.ts'
 import { parseFunction } from '../engine/expression.ts'
+import { secantAt, secantText, hFromSlider, type SecantResult } from '../engine/secant.ts'
 import { pointerToX, nextX, visibleRange } from './pointer.ts'
 import { worldToScreen } from '../graph.ts'
 
@@ -47,6 +48,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <li><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-mine)" stroke-width="3"/></svg>f(x), solid line</li>
             <li><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-target)" stroke-width="3" stroke-dasharray="6 4"/></svg>Tangent, dashed line, and the round point</li>
             <li><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-start)" stroke-width="2"/></svg>f′(x), thin line, and the square marker</li>
+            <li id="explorer-secant-legend" hidden><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-mine)" stroke-width="2.5" stroke-dasharray="2 5"/></svg>Secant, dotted line, and the ring at x + h</li>
           </ul>
           <div class="view-controls" id="explorer-view" role="group" aria-label="Graph view"></div>
         </div>
@@ -62,6 +64,20 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <div><dt>Tangent line</dt><dd id="explorer-tangent"></dd></div>
           </dl>
           <p id="explorer-note" class="explorer-note"></p>
+          <div class="secant-box">
+            <label class="explorer-label"><input id="explorer-secant-on" type="checkbox"> Show secant</label>
+            <div id="explorer-secant-controls" hidden>
+              <label class="explorer-label" for="explorer-h">Step h (0.001 to 2, smaller on the right)</label>
+              <input id="explorer-h" class="explorer-input" type="range" min="0" max="1" step="0.005" value="0" aria-valuetext="h = 2">
+              <dl class="explorer-readout">
+                <div><dt>h</dt><dd id="explorer-h-value"></dd></div>
+                <div><dt>Secant slope</dt><dd id="explorer-secant-slope"></dd></div>
+                <div><dt>Slope f′(x)</dt><dd id="explorer-secant-exact"></dd></div>
+                <div><dt>Gap</dt><dd id="explorer-secant-gap"></dd></div>
+              </dl>
+              <p id="explorer-secant-note" class="explorer-note"></p>
+            </div>
+          </div>
         </section>
         <section class="panel ex-explain" aria-labelledby="explorer-explain-title">
           <h3 id="explorer-explain-title" class="explorer-h">What this means</h3>
@@ -86,6 +102,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   const bottom = q<HTMLCanvasElement>('#explorer-bottom')
   const xBox = q<HTMLInputElement>('#explorer-x')
   const level = q<HTMLSelectElement>('#explorer-level')
+  const secantOn = q<HTMLInputElement>('#explorer-secant-on')
+  const hBox = q<HTMLInputElement>('#explorer-h')
 
   // Zoom, pan and keys act on the top graph. The bottom graph uses the same x range.
   const controls = attachViewControls(top, q('#explorer-view'), () => {
@@ -133,6 +151,21 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       ? [{ fn: spec.top.tangent, line: spec.top.tangentLine, color: c.tangent, width: 2.5, dashed: true }]
       : []
     const topPoints: Point[] = spec.top.point ? [{ ...spec.top.point, color: c.tangent, shape: 'circle' }] : []
+    // The secant uses only f, never the derivative, so moving the point does not recompute f'.
+    const secant: SecantResult | null = secantOn.checked && s.fn ? secantAt(s.fn, s.selectedX, hFromSlider(hBox.valueAsNumber)) : null
+    if (secant && secant.kind === 'secant') {
+      topOverlays.push({ fn: (x) => secant.slope * x + secant.intercept, line: { slope: secant.slope, intercept: secant.intercept }, color: c.f, width: 2.5, dots: true })
+      topPoints.push({ x: secant.x + secant.h, y: secant.y1, color: c.f, hollow: true, shape: 'circle' })
+    }
+    const st = secantText(secant, s.tangent?.kind === 'tangent' ? s.tangent.slope : NaN)
+    q('#explorer-secant-controls').hidden = !secantOn.checked
+    q('#explorer-secant-legend').hidden = !secantOn.checked
+    q('#explorer-h-value').textContent = String(hFromSlider(hBox.valueAsNumber))
+    q('#explorer-secant-slope').textContent = st.secant
+    q('#explorer-secant-exact').textContent = st.exact
+    q('#explorer-secant-gap').textContent = st.gap || '–'
+    q('#explorer-secant-note').textContent = st.note
+    hBox.setAttribute('aria-valuetext', `h = ${hFromSlider(hBox.valueAsNumber)}`)
     topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
     placeHandle(spec.top.point, view)
 
@@ -233,6 +266,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     if (Number.isFinite(v)) store.setSelectedX(Math.min(X_LIMIT, Math.max(-X_LIMIT, v)))
   })
   level.addEventListener('change', render)
+  secantOn.addEventListener('change', render)
+  hBox.addEventListener('input', render)
 
   // Related concepts come from the content data (src/content), not from this file.
   const related = getConcept('derivative')?.related ?? []
@@ -247,6 +282,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   // Reset: back to x^2, the point at x = 1, the sliders hidden and the default view.
   q('#explorer-reset').addEventListener('click', () => {
     expressionInput.set('x^2')
+    secantOn.checked = false
+    hBox.value = '0'
     store.setSelectedX(DEFAULT_X)
     q<HTMLButtonElement>('#explorer-view .view-reset').click()
   })
