@@ -5,7 +5,9 @@ import { STEP_KEYS, type Concept, type StepKey, type Exercise, type Rule } from 
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, viewModel } from './readout.ts'
 import { skipLink } from './skip.ts'
-import { startPractice, submit, reveal, next, scoreLine, NO_SLOPE, MAX_TRIES, type PracticeState } from './practice.ts'
+import { loadProgressRecord, saveProgressRecord, finishLesson, lessonLabel, missingPrerequisites } from './progress.ts'
+import { storage } from '../storage.ts'
+import { startPractice, submit, reveal, next, score, scoreLine, NO_SLOPE, MAX_TRIES, type PracticeState } from './practice.ts'
 import { describeStep } from './announce.ts'
 import { integrationModel, paintRects } from './integration.ts'
 import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
@@ -66,6 +68,7 @@ export interface LearnColors {
 }
 
 export function createLearn(root: HTMLElement, concepts: readonly Concept[], colors: () => LearnColors) {
+  let progress = loadProgressRecord(storage)
   let concept: Concept = concepts[0]
   let steps = lessonSteps(concept)
   let index = 0
@@ -77,6 +80,7 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
       <section class="panel ex-input" aria-labelledby="learn-heading">
         <label class="explorer-label" for="learn-lesson">Lesson</label>
         <select id="learn-lesson" class="value-box">${concepts.map((c, i) => `<option value="${i}">${c.title}</option>`).join('')}</select>
+        <button type="button" id="learn-reset-progress" class="view-btn">Reset progress</button>
         <p id="learn-prereq" class="explorer-hint" hidden></p>
         <p id="learn-progress" class="explorer-label"></p>
         <p id="learn-live" class="sr-only" role="status" aria-live="polite"></p>
@@ -148,6 +152,22 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     if (focus === 'score') scoreEl.focus()
   }
 
+  // The ticks and scores in the lesson picker, and the note about lessons to do first.
+  function showProgress(): void {
+    const options = q<HTMLSelectElement>('#learn-lesson').options
+    concepts.forEach((c, i) => { options[i].textContent = lessonLabel(c, progress) })
+    const missing = missingPrerequisites(concept, concepts, progress)[0]
+    const note = q('#learn-prereq')
+    note.hidden = !missing
+    note.replaceChildren()
+    if (!missing) return
+    note.textContent = `This lesson builds on ${missing.topic ?? missing.title}, which you have not finished yet. You can continue, or `
+    const i = concepts.indexOf(missing)
+    const link = Object.assign(document.createElement('button'), { type: 'button', className: 'link-btn', textContent: `open ${missing.title}` })
+    link.addEventListener('click', () => pick(i))
+    note.append(link, ' first.')
+  }
+
   function setScene(scene: Scene): void {
     store.setExpression(scene.expression)
     if (scene.kind === 'slope') {
@@ -160,15 +180,7 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     index = Math.min(steps.length - 1, Math.max(0, i))
     const step = steps[index]
     setScene(step.scene)
-    const prereq = concept.prerequisites.map((id) => concepts.findIndex((c) => c.id === id)).find((i) => i >= 0)
-    const note = q('#learn-prereq')
-    note.hidden = prereq === undefined
-    if (prereq !== undefined) {
-      note.textContent = `This lesson builds on ${concepts[prereq].topic ?? concepts[prereq].title}. `
-      const link = Object.assign(document.createElement('button'), { type: 'button', className: 'link-btn', textContent: `Open ${concepts[prereq].title}` })
-      link.addEventListener('click', () => pick(prereq))
-      note.append(link)
-    }
+    showProgress()
     q('#learn-progress').textContent = `Step ${index + 1} of ${steps.length}`
     q('#learn-heading').textContent = step.heading
     q('#learn-live').textContent = describeStep(index, steps.length, step.heading)
@@ -246,9 +258,34 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
   })
   q('#learn-practice-next').addEventListener('click', () => {
     round = next(concept, round)
+    if (round.phase === 'done') {
+      progress = finishLesson(progress, concept.id, score(round), round.results.length)
+      saveProgressRecord(storage, progress)
+      showProgress()
+    }
     q<HTMLInputElement>('#learn-answer').value = ''
     showPractice(round.phase === 'done' ? 'score' : 'input')
   })
+  // Reset asks once more on the same button.
+  const resetButton = q<HTMLButtonElement>('#learn-reset-progress')
+  let sure = false
+  const calm = () => {
+    sure = false
+    resetButton.textContent = 'Reset progress'
+  }
+  resetButton.addEventListener('click', () => {
+    if (!sure) {
+      sure = true
+      resetButton.textContent = 'Really reset? Press again'
+      return
+    }
+    progress = {}
+    saveProgressRecord(storage, progress)
+    calm()
+    showProgress()
+    q('#learn-live').textContent = 'Progress reset.'
+  })
+  resetButton.addEventListener('blur', calm)
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => render())
   observer?.observe(canvas)
   show(0, false)
