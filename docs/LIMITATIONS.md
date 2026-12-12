@@ -1,0 +1,58 @@
+# Limitations of the Explorer
+
+This page lists what the Explorer cannot do yet. Each item names the file and the rule behind it.
+
+## Supported syntax
+
+File: `src/lab/parse.ts`, used through `src/engine/expression.ts`.
+
+* The only variable is x. A prefix such as `f(x) =` or `y =` is accepted.
+* Operators: plus, minus, times, divide and power with `^`. Parentheses work. Writing `3x` means 3 times x.
+* Names: pi and e.
+* Functions: sin, cos, tan, exp, log, sqrt, abs and cbrt.
+* Anything else gives a plain message, for example "Unknown name y. Use x as the variable."
+
+## Derivatives
+
+File: `src/engine/derivative.ts`.
+
+* The derivative is exact, not a numerical guess. It is built from the sum, product, quotient, power and chain rules.
+* A function the engine cannot differentiate returns a message that names it. No approximate answer is shown in its place.
+* abs(x) has the derivative x/abs(x), which is undefined at 0.
+
+## Tangent lines, corners and vertical tangents
+
+File: `src/engine/tangent.ts`. The tangent is found by comparing slopes on both sides of the point.
+
+* STEP_A is 1e-6 and STEP_B is 1e-8. Both are scaled by the larger of 1 and the size of x.
+* AGREE is 0.01. Slopes on the two sides count as equal when they differ by less than 1 percent (of at least 1).
+* GROWTH_RATIO is 3 and GROWTH_MIN is 100. A slope that grows by that much when the step shrinks is treated as vertical.
+* If the two sides do not agree, the point is a corner and no tangent is drawn.
+* Known limit: JavaScript `Math.pow` gives NaN for a negative base. So `x^(1/3)` is undefined for x below 0. Use `cbrt(x)` for the real cube root.
+
+## Explanations
+
+File: `src/engine/explain.ts`.
+
+* ZERO_TOLERANCE is 1e-9. A slope smaller than this is called zero.
+* A zero slope is described as a flat point, not always a maximum or minimum.
+
+## Sampling and poles
+
+File: `src/graph.ts`.
+
+* Each curve is sampled once per pixel column. A very narrow spike can fall between two columns.
+* A pole such as tan(x) at pi/2 is detected when the sign flips and the jump is taller than the canvas (`poleBetween`). No line is drawn across it.
+* Steep tangent lines are cut to three canvas heights above and below the canvas (`lineSegment`).
+
+## Zoom and the point
+
+Files: `src/graph.ts` and `src/explorer/pointer.ts`.
+
+* Zoom runs from x between −1 and 1 (MIN_HALF = 1) to x between −100 and 100 (MAX_HALF = 100).
+* The selected point never goes beyond x = 100 or below x = −100 (X_LIMIT = 100).
+
+## Testing
+
+* There is no real DOM test. jsdom, happy-dom and Playwright are not installed. The journey is tested through pure parts in `tests/explorer-journey.test.ts`, and the page wiring is checked by hand.
+* Nothing has been tested on a real phone.
