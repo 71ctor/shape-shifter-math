@@ -28,7 +28,7 @@ File: `src/engine/tangent.ts`. The tangent is found by comparing slopes on both 
 * AGREE is 0.01. Slopes on the two sides count as equal when they differ by less than 1 percent (of at least 1).
 * GROWTH_RATIO is 3 and GROWTH_MIN is 100. A slope that grows by that much when the step shrinks is treated as vertical.
 * If the two sides do not agree, the point is a corner and no tangent is drawn.
-* Known limit: JavaScript `Math.pow` gives NaN for a negative base. So `x^(1/3)` is undefined for x below 0. Use `cbrt(x)` for the real cube root.
+* A fraction exponent p/q with q odd (3 to 15) has real values for negative x, so x^(1/3) is -2 at -8 (`oddRoot` in `src/lab/evaluate.ts`, MAX_ROOT = 15). The fraction must be written as a divide of two whole numbers, such as x^(1/3). A decimal such as x^0.3333 or an even q such as x^(1/2) stays undefined for negative x. cbrt(x) is also available.
 
 ## Explanations
 
