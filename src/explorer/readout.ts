@@ -1,0 +1,90 @@
+// readout.ts: pure helpers that turn the Explorer state into text and draw instructions.
+// No DOM and no canvas code, so everything here is unit tested.
+import type { ExplorerState } from './state.ts'
+import { formatNumber } from '../engine/explain.ts'
+
+const SUPERSCRIPT: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻',
+}
+
+// Parser text to reading notation: x^2 becomes x², pi becomes π, a minus sign becomes −.
+// Only plain number exponents are converted; anything else keeps the ^ form.
+export function toNotation(text: string): string {
+  return text
+    .replace(/\^(-?\d+)(?![\d.])/g, (_, digits: string) => [...digits].map((c) => SUPERSCRIPT[c]).join(''))
+    .replace(/\*/g, '·')
+    .replace(/\bpi\b/g, 'π')
+    .replace(/\bsqrt\(/g, '√(')
+    .replace(/-/g, '−')
+}
+
+export interface Readout {
+  x: string
+  fx: string
+  slope: string
+  tangent: string // the tangent equation, or '' when there is none
+  note: string // why there is no tangent, or ''
+}
+
+const num = (v: number) => (Number.isFinite(v) ? formatNumber(v) : 'undefined')
+
+export function readout(s: ExplorerState): Readout {
+  const t = s.tangent
+  const hasTangent = t?.kind === 'tangent'
+  return {
+    x: num(s.selectedX),
+    fx: num(s.y),
+    slope: hasTangent ? num(t.slope) : 'undefined',
+    tangent: hasTangent ? toNotation(t.line.text) : '',
+    note: t && t.kind !== 'tangent' ? t.reason : '',
+  }
+}
+
+// Text for screen readers, one for each canvas.
+export function describeTop(s: ExplorerState): string {
+  const r = readout(s)
+  const head = `Graph of f(x) = ${s.expression}.`
+  if (s.tangent?.kind === 'tangent') {
+    return `${head} At x = ${r.x}, f(x) = ${r.fx}. The tangent line is ${s.tangent.line.text}, with slope ${r.slope}.`
+  }
+  return `${head} At x = ${r.x}, f(x) = ${r.fx}. No tangent line is drawn. ${r.note}`
+}
+
+export function describeBottom(s: ExplorerState): string {
+  if (!s.derivativeFn) return `No graph of the derivative. ${s.derivativeError}`
+  const r = readout(s)
+  const head = `Graph of the derivative f'(x) = ${s.derivativeText}.`
+  return s.tangent?.kind === 'tangent'
+    ? `${head} The marker is at x = ${r.x}, f'(x) = ${r.slope}, the slope of the tangent above.`
+    : `${head} There is no marker at x = ${r.x}, because there is no slope there.`
+}
+
+// What to draw. The view turns it into colours and canvas calls.
+export interface DrawSpec {
+  top: {
+    curve: (x: number) => number
+    tangent: ((x: number) => number) | null
+    point: { x: number; y: number } | null
+  }
+  bottom: {
+    curve: ((x: number) => number) | null
+    marker: { x: number; y: number } | null
+  }
+}
+
+export function drawSpec(s: ExplorerState): DrawSpec {
+  const t = s.tangent
+  const line = t?.kind === 'tangent' ? t.line : null
+  return {
+    top: {
+      curve: s.fn ?? (() => NaN),
+      // A tangent is drawn only when tangentAt says there is one.
+      tangent: line ? (x) => line.slope * x + line.intercept : null,
+      point: Number.isFinite(s.y) ? { x: s.selectedX, y: s.y } : null,
+    },
+    bottom: {
+      curve: s.derivativeFn,
+      marker: t?.kind === 'tangent' ? { x: s.selectedX, y: t.slope } : null,
+    },
+  }
+}

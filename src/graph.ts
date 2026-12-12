@@ -19,6 +19,7 @@ export interface Point {
   x: number
   y: number
   color: string
+  shape?: 'circle' | 'square' // default circle; a square lets a second marker differ by shape, not only colour
 }
 
 // Colours for the parts of the graph that are not curves.
@@ -173,12 +174,13 @@ export function drawGraph(
     if (y !== 0) ctx.fillText(formatTick(y, step), labelX, toY(y) + 4)
   }
 
-  for (const curve of curves) drawCurve(ctx, curve, w, h, left, view.half, toX, toY)
+  for (const curve of curves) drawCurve(ctx, curve, w, h, view)
 
   // Dots: filled circles with a ring in the background colour, so they stand out.
   for (const p of points) {
     ctx.beginPath()
-    ctx.arc(toX(p.x), toY(p.y), 7, 0, 2 * Math.PI)
+    if (p.shape === 'square') ctx.rect(toX(p.x) - 7, toY(p.y) - 7, 14, 14)
+    else ctx.arc(toX(p.x), toY(p.y), 7, 0, 2 * Math.PI)
     ctx.fillStyle = p.color
     ctx.fill()
     ctx.lineWidth = 2
@@ -187,38 +189,55 @@ export function drawGraph(
   }
 }
 
+// Samples one function at every screen pixel column and returns the pieces to
+// draw, as lists of screen points. A new piece starts after any undefined or
+// infinite value and across a pole, so no line is ever drawn over a gap.
+export function curveSegments(fn: Fn, view: View, w: number, h: number): Array<Array<[number, number]>> {
+  const halfY = (view.half * h) / w
+  const left = view.cx - view.half
+  const top = view.cy + halfY
+  const toX = (x: number) => ((x - left) / (2 * view.half)) * w
+  const toY = (y: number) => ((top - y) / (2 * halfY)) * h
+  const segments: Array<Array<[number, number]>> = []
+  let current: Array<[number, number]> | null = null
+  let lastY = 0 // world y of the previous point
+  let lastRaw = 0 // screen y of the previous point, before clamping
+  for (let px = 0; px <= w; px++) {
+    const x = left + (px / w) * 2 * view.half // screen column back to world x
+    const y = fn(x)
+    if (!Number.isFinite(y)) {
+      current = null // skip bad points and lift the pen
+      continue
+    }
+    const rawY = toY(y)
+    if (current && (breakBetween(lastRaw, rawY, h) || poleBetween(lastY, y, lastRaw, rawY, h))) current = null
+    // Keep far-off points near the canvas, so very steep curves still draw cleanly.
+    const point: [number, number] = [toX(x), clamp(rawY, -h, 2 * h)]
+    if (current) current.push(point)
+    else {
+      current = [point]
+      segments.push(current)
+    }
+    lastY = y
+    lastRaw = rawY
+  }
+  return segments
+}
+
+// A pole such as tan(x) at pi/2 flips sign with a jump taller than the canvas,
+// even when only one of the two samples is on screen.
+function poleBetween(y1: number, y2: number, sy1: number, sy2: number, h: number): boolean {
+  return Math.sign(y1) * Math.sign(y2) < 0 && Math.abs(sy2 - sy1) > h
+}
+
 // Draws one function by sampling it at every screen pixel column.
-function drawCurve(
-  ctx: CanvasRenderingContext2D,
-  curve: Curve,
-  w: number,
-  h: number,
-  left: number,
-  half: number,
-  toX: Fn,
-  toY: Fn,
-): void {
+function drawCurve(ctx: CanvasRenderingContext2D, curve: Curve, w: number, h: number, view: View): void {
   ctx.strokeStyle = curve.color
   ctx.lineWidth = curve.width
   ctx.setLineDash(curve.dashed ? [6, 6] : [])
   ctx.beginPath()
-  let penDown = false
-  let lastY = 0 // screen y of the previous point, before clamping
-  for (let px = 0; px <= w; px++) {
-    const x = left + (px / w) * 2 * half // screen column back to world x
-    const y = curve.fn(x)
-    if (!Number.isFinite(y)) {
-      penDown = false // skip bad points and lift the pen
-      continue
-    }
-    const rawY = toY(y)
-    if (penDown && breakBetween(lastY, rawY, h)) penDown = false // across an asymptote: lift the pen
-    // Keep far-off points near the canvas, so very steep curves still draw cleanly.
-    const sy = clamp(rawY, -h, 2 * h)
-    if (penDown) ctx.lineTo(toX(x), sy)
-    else ctx.moveTo(toX(x), sy)
-    penDown = true
-    lastY = rawY
+  for (const segment of curveSegments(curve.fn, view, w, h)) {
+    segment.forEach(([sx, sy], i) => (i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy)))
   }
   ctx.stroke()
   ctx.setLineDash([])

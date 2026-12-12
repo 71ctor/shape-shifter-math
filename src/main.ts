@@ -9,6 +9,7 @@ import { createHintClient, hintKey, shouldAutoHint, COOLDOWN_MS, type HintReques
 import { createKnowledgeCheck, savedScore, SIMS, CHECK_SET_SIZE } from './check.ts'
 import { createSlopeSim } from './slope.ts'
 import { createGraphLab } from './lab/ui.ts'
+import { createExplorer } from './explorer/view.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -20,6 +21,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <a href="#transform">Transform a function</a>
       <a href="#slope">Slope of a curve</a>
       <a href="#lab">Graph Lab</a>
+      <a href="#explorer">Explorer</a>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
@@ -105,6 +107,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <section id="view-lab" class="view" aria-labelledby="lab-title" hidden>
     <h2 id="lab-title" class="view-title" tabindex="-1">Graph Lab <span class="level">Open sandbox</span></h2>
     <div class="lab" id="graph-lab"></div>
+  </section>
+  <section id="view-explorer" class="view" aria-labelledby="explorer-title" hidden>
+    <h2 id="explorer-title" class="view-title" tabindex="-1">Explorer <span class="level">Derivatives</span></h2>
+    <div id="explorer"></div>
   </section>
   </main>
 `
@@ -204,6 +210,13 @@ const quiz = createQuiz(document.querySelector('#quiz')!, {
   },
 })
 
+// --- Explorer ---
+const explorer = createExplorer(document.querySelector('#explorer')!, () => {
+  const css = getComputedStyle(document.documentElement)
+  const v = (name: string) => css.getPropertyValue(name).trim()
+  return { graph: colors.graph, f: v('--curve-mine'), tangent: v('--curve-target'), derivative: v('--curve-start') }
+})
+
 // Sets light or dark (device setting first, then the saved choice) and redraws.
 // --- Simulation 2 and the knowledge checks ---
 const slope = createSlopeSim(document.querySelector('#slope-sim')!, () => colors)
@@ -237,12 +250,13 @@ setupThemeToggle(document.querySelector('#theme-toggle')!, () => {
   render()
   slope.render()
   lab.render()
+  explorer.render()
 })
 announce()
 
 // --- Concept library and moving between screens ---
 // The address ends in #library, #transform or #slope, so Back works and links can be shared.
-const VIEWS = ['library', 'transform', 'slope', 'lab'] as const
+const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer'] as const
 type View = (typeof VIEWS)[number]
 
 function updateCards(): void {
@@ -265,6 +279,7 @@ function route(moveFocus: boolean): void {
   if (view === 'transform') render()
   if (view === 'slope') slope.render()
   if (view === 'lab') lab.render()
+  if (view === 'explorer') explorer.render()
   if (view === 'library') updateCards()
   // Move focus to the new screen's heading, so keyboard and screen reader users start there.
   if (moveFocus) document.querySelector<HTMLElement>(`#view-${view} .view-title`)!.focus()
