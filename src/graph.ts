@@ -25,7 +25,7 @@ export interface Point {
   y: number
   color: string
   hollow?: boolean // a ring only: the curve has no value at this x
-  shape?: 'circle' | 'square' // default circle; a square lets a second marker differ by shape, not only colour
+  shape?: 'circle' | 'square' | 'triangle' // default circle; a square lets a second marker differ by shape, not only colour
 }
 
 // Colours for the parts of the graph that are not curves.
@@ -196,6 +196,12 @@ export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colo
   for (const p of points) {
     ctx.beginPath()
     if (p.shape === 'square') ctx.rect(toX(p.x) - 7, toY(p.y) - 7, 14, 14)
+    else if (p.shape === 'triangle') {
+      ctx.moveTo(toX(p.x), toY(p.y) - 9)
+      ctx.lineTo(toX(p.x) + 8, toY(p.y) + 6)
+      ctx.lineTo(toX(p.x) - 8, toY(p.y) + 6)
+      ctx.closePath()
+    }
     else ctx.arc(toX(p.x), toY(p.y), 7, 0, 2 * Math.PI)
     if (p.hollow) {
       ctx.lineWidth = 3

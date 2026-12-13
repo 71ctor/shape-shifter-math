@@ -3,7 +3,8 @@
 // only draws and listens. The drawing itself is done by the helpers in ../graph.ts.
 import { attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
 import { createLayeredGraph } from '../graph-layers.ts'
-import { createExpressionInput } from './input.ts'
+import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
+import { createCompare, compareAt, compareSentence } from './compare.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, readout, viewModel } from './readout.ts'
 import { CONCEPTS, getConcept } from '../content/index.ts'
@@ -48,12 +49,19 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <li><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-mine)" stroke-width="3"/></svg>f(x), solid line</li>
             <li><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-target)" stroke-width="3" stroke-dasharray="6 4"/></svg>Tangent, dashed line, and the round point</li>
             <li><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-start)" stroke-width="2"/></svg>f′(x), thin line, and the square marker</li>
+            <li id="explorer-g-legend" hidden><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-start)" stroke-width="3" stroke-dasharray="12 4"/></svg>g(x), long dashes, and the triangle markers</li>
             <li id="explorer-secant-legend" hidden><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-mine)" stroke-width="2.5" stroke-dasharray="2 5"/></svg>Secant, dotted line, and the ring at x + h</li>
           </ul>
           <div class="view-controls" id="explorer-view" role="group" aria-label="Graph view"></div>
         </div>
       </div>
-        <section class="panel ex-params" aria-label="Parameters"><div id="explorer-params"></div></section>
+        <section class="panel ex-params" aria-label="Parameters"><div id="explorer-params"></div>
+          <div class="compare-box">
+            <label class="explorer-label" for="explorer-g">Compare with g(x) (optional)</label>
+            <input id="explorer-g" class="explorer-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="explorer-g-error" placeholder="for example x^3">
+            <p id="explorer-g-error" class="explorer-error" aria-live="polite"></p>
+          </div>
+        </section>
         <section class="panel ex-read" aria-labelledby="explorer-read-title">
           <h3 id="explorer-read-title" class="explorer-h">At the selected point</h3>
           <label class="explorer-label" for="explorer-x">x (type a value, or click a graph)</label>
@@ -64,6 +72,11 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <div><dt>Tangent line</dt><dd id="explorer-tangent"></dd></div>
           </dl>
           <p id="explorer-note" class="explorer-note"></p>
+          <dl class="explorer-readout" id="explorer-g-readout" hidden>
+            <div><dt>g(x)</dt><dd id="explorer-gx"></dd></div>
+            <div><dt>Slope g′(x)</dt><dd id="explorer-gslope"></dd></div>
+          </dl>
+          <p id="explorer-compare" class="explorer-note" hidden></p>
           <div class="secant-box">
             <label class="explorer-label"><input id="explorer-secant-on" type="checkbox"> Show secant</label>
             <div id="explorer-secant-controls" hidden>
@@ -139,8 +152,29 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     store.setExpression(fn.text)
   }, store.getState().expression)
 
+  // g lives in its own store: typing in g never touches f's store, and moving the point never touches g's.
+  const compare = createCompare()
+  const gBox = q<HTMLInputElement>('#explorer-g')
+  let lastG: ParsedFunction | null = null
+  gBox.addEventListener('input', () => {
+    if (gBox.value.trim() === '') {
+      lastG = null
+      q('#explorer-g-error').textContent = ''
+      gBox.removeAttribute('aria-invalid')
+      compare.setExpression('')
+      return
+    }
+    const d = decideInput(gBox.value, lastG)
+    lastG = d.current
+    q('#explorer-g-error').textContent = d.error
+    gBox.toggleAttribute('aria-invalid', d.error !== '')
+    if (d.emit) compare.setExpression(d.emit.text)
+  })
+  compare.subscribe(() => render())
+
   function render(): void {
     const s = store.getState()
+    const g = compare.getState()
     const c = colors()
     const spec = drawSpec(s)
     const view = controls.view()
@@ -151,11 +185,26 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       ? [{ fn: spec.top.tangent, line: spec.top.tangentLine, color: c.tangent, width: 2.5, dashed: true }]
       : []
     const topPoints: Point[] = spec.top.point ? [{ ...spec.top.point, color: c.tangent, shape: 'circle' }] : []
+    // g, when there is one: long dashes and triangle markers, so it differs from f by pattern and shape.
+    const gv = compareAt(g, s.selectedX)
+    if (g.fn) {
+      topCurves.push({ fn: g.fn, color: c.derivative, width: 2.5, dashed: true })
+      if (Number.isFinite(gv.gx)) topPoints.push({ x: s.selectedX, y: gv.gx, color: c.derivative, shape: 'triangle' })
+    }
     // The secant uses only f, never the derivative, so moving the point does not recompute f'.
     const secant: SecantResult | null = secantOn.checked && s.fn ? secantAt(s.fn, s.selectedX, hFromSlider(hBox.valueAsNumber)) : null
     if (secant && secant.kind === 'secant') {
       topOverlays.push({ fn: (x) => secant.slope * x + secant.intercept, line: { slope: secant.slope, intercept: secant.intercept }, color: c.f, width: 2.5, dots: true })
       topPoints.push({ x: secant.x + secant.h, y: secant.y1, color: c.f, hollow: true, shape: 'circle' })
+    }
+    q('#explorer-g-readout').hidden = !g.fn
+    q('#explorer-compare').hidden = !g.fn
+    q('#explorer-g-legend').hidden = !g.fn
+    if (g.fn) {
+      const fmtv = (v: number) => (Number.isFinite(v) ? String(Number(v.toPrecision(6))).replace('-', '−') : 'undefined')
+      q('#explorer-gx').textContent = fmtv(gv.gx)
+      q('#explorer-gslope').textContent = fmtv(gv.gSlope)
+      q('#explorer-compare').textContent = compareSentence(s.tangent?.kind === 'tangent' ? s.tangent.slope : NaN, gv.gSlope)
     }
     const st = secantText(secant, s.tangent?.kind === 'tangent' ? s.tangent.slope : NaN)
     q('#explorer-secant-controls').hidden = !secantOn.checked
@@ -166,13 +215,17 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     q('#explorer-secant-gap').textContent = st.gap || '–'
     q('#explorer-secant-note').textContent = st.note
     hBox.setAttribute('aria-valuetext', `h = ${hFromSlider(hBox.valueAsNumber)}`)
-    topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
+    topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}|g:${g.text}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
     placeHandle(spec.top.point, view)
 
     const bottomCurves: Curve[] = spec.bottom.curve ? [{ fn: spec.bottom.curve, color: c.derivative, width: 2 }] : []
     const bottomPoints: Point[] = spec.bottom.marker ? [{ ...spec.bottom.marker, color: c.derivative, shape: 'square' }] : []
+    if (g.derivativeFn) {
+      bottomCurves.push({ fn: g.derivativeFn, color: c.tangent, width: 2, dashed: true })
+      if (Number.isFinite(gv.gSlope)) bottomPoints.push({ x: s.selectedX, y: gv.gSlope, color: c.tangent, shape: 'triangle' })
+    }
     bottomGraph.draw({
-      key: `d:${s.derivativeText || s.derivativeError}`,
+      key: `d:${s.derivativeText || s.derivativeError}|g:${g.derivativeFn ? g.text : ''}`,
       curves: bottomCurves,
       overlays: [],
       points: bottomPoints,
@@ -283,6 +336,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   q('#explorer-reset').addEventListener('click', () => {
     expressionInput.set('x^2')
     secantOn.checked = false
+    gBox.value = ''
+    gBox.dispatchEvent(new Event('input'))
     hBox.value = '0'
     store.setSelectedX(DEFAULT_X)
     q<HTMLButtonElement>('#explorer-view .view-reset').click()

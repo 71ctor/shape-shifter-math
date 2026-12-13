@@ -89,3 +89,10 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * h runs from 2 down to 0.001 (H_MAX, H_MIN) on a log scale. h is positive in the Explorer; `secantAt` itself also accepts a negative h.
 * If f has no value at x or at x + h, there is no secant line, and the reason is shown. The secant is dotted and the point at x + h is a ring, so it differs from the dashed tangent by pattern, not colour.
 * Not checked: the secant on a phone, and the secant announced by a screen reader (the slider has a text value, the readout is not in the live region).
+
+## Compare with g(x)
+
+* One optional second function g. It has its own store (`src/explorer/compare.ts`), so typing in g never re-derives f, and moving the point only evaluates values. An empty g box hides every g part. Invalid g text keeps the last valid g and shows the error.
+* On the graphs g uses long dashes and a triangle marker (f is solid with a round point, f′ has a square marker), so it differs by pattern and shape, not only colour. g and g′ reuse the existing theme colours, so the contrast tests still cover them.
+* The sentence compares f′ and g′ at the selected x. Slopes within 1e-9 (relative) count as the same. With mixed signs it says which one is rising, falling or flat, and with equal signs which is faster by size. Parameter sliders and the secant apply to f only.
+* The g box is not part of the screen reader live summary. Not checked: phone layout.
