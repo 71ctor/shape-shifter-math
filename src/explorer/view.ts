@@ -5,6 +5,7 @@ import { attachViewControls, type GraphColors, type Curve, type Point } from '..
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
 import type { ShareState } from './share.ts'
+import { limitAt, limitTable, describeLimit, about, STEPS, TABLE_STEPS } from '../engine/limits.ts'
 import { derivationSteps } from '../engine/steps.ts'
 import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine/keypoints.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
@@ -93,6 +94,21 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
               <ul id="explorer-keys-list" class="explorer-related"></ul>
             </div>
           </div>
+          <div class="limit-box">
+            <label class="explorer-label"><input id="explorer-limit-on" type="checkbox"> Explore a limit</label>
+            <div id="explorer-limit-controls" hidden>
+              <label class="explorer-label" for="explorer-limit-a">x approaches a =</label>
+              <input id="explorer-limit-a" class="explorer-input" type="number" step="any" value="0" />
+              <label class="explorer-label" for="explorer-limit-h">Walk closer (markers at a − h and a + h)</label>
+              <input id="explorer-limit-h" class="explorer-input" type="range" min="0" max="${TABLE_STEPS - 1}" step="1" value="0" aria-valuetext="h = 0.1">
+              <div id="explorer-limit-text" class="explorer-note"></div>
+              <table class="limit-table">
+                <caption>Values near a (numerical)</caption>
+                <thead><tr><th scope="col">x from the left</th><th scope="col">f(x)</th><th scope="col">x from the right</th><th scope="col">f(x)</th></tr></thead>
+                <tbody id="explorer-limit-rows"></tbody>
+              </table>
+            </div>
+          </div>
           <div class="second-box">
             <label class="explorer-label"><input id="explorer-second-on" type="checkbox"> Show f″</label>
             <div id="explorer-second-readout" hidden>
@@ -147,6 +163,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   const secantOn = q<HTMLInputElement>('#explorer-secant-on')
   const secondOn = q<HTMLInputElement>('#explorer-second-on')
   const keysOn = q<HTMLInputElement>('#explorer-keys-on')
+  const limitOn = q<HTMLInputElement>('#explorer-limit-on')
+  const limitA = q<HTMLInputElement>('#explorer-limit-a')
+  const limitH = q<HTMLInputElement>('#explorer-limit-h')
   const secondCanvas = q<HTMLCanvasElement>('#explorer-second')
   const hBox = q<HTMLInputElement>('#explorer-h')
 
@@ -244,6 +263,30 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   // The step sentences hold maths in parser notation: show powers, minus signs and pi the readable way.
   const plainSays = (t: string) => t.replace(/\^(\d+)/g, (_, d: string) => [...d].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)]).join('')).replace(/\*/g, '·').replace(/\bpi\b/g, 'π')
 
+  function showLimit(f: (x: number) => number, points: Point[], color: string): void {
+    const a = limitA.value.trim() === '' ? NaN : Number(limitA.value)
+    const text = q('#explorer-limit-text')
+    const rows = q('#explorer-limit-rows')
+    if (!Number.isFinite(a) || Math.abs(a) > X_LIMIT) {
+      text.textContent = `Type a number for a, from −${X_LIMIT} to ${X_LIMIT}.`
+      rows.replaceChildren()
+      return
+    }
+    const r = limitAt(f, a)
+    const step = STEPS[limitH.valueAsNumber] * Math.max(1, Math.abs(a))
+    for (const x of [a - step, a + step]) if (Number.isFinite(f(x))) points.push({ x, y: f(x), color, shape: 'square', small: true })
+    if ((r.status === 'hole' || r.status === 'differs') && r.value !== null) points.push({ x: a, y: r.value, color, hollow: true, label: 'hole' })
+    limitH.setAttribute('aria-valuetext', `h = ${about(step)}`)
+    text.replaceChildren(...describeLimit(r, a).map((t) => Object.assign(document.createElement('p'), { textContent: t })))
+    const cell = (v: number) => Object.assign(document.createElement('td'), { textContent: Number.isFinite(v) ? String(Number(v.toPrecision(7))).replace('-', '−') : 'undefined' })
+    rows.replaceChildren(...limitTable(f, a).map((row, i) => {
+      const tr = document.createElement('tr')
+      if (i === limitH.valueAsNumber) tr.setAttribute('aria-current', 'true')
+      tr.append(cell(row.leftX), cell(row.leftY), cell(row.rightX), cell(row.rightY))
+      return tr
+    }))
+  }
+
   function render(): void {
     const s = store.getState()
     const g = compare.getState()
@@ -270,6 +313,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       for (const p of kp) topPoints.push({ x: p.x, y: p.y, color: c.derivative, hollow: true, small: true, label: KEY_SHORT[p.kind] })
       q('#explorer-keys-list').replaceChildren(...(kp.length ? kp.map((p) => p.text) : ['No key points in view.']).map((t) => Object.assign(document.createElement('li'), { textContent: t })))
     }
+    // A limit: two square markers walk towards a, and a ring marks the estimate where f itself does not reach it.
+    q('#explorer-limit-controls').hidden = !limitOn.checked
+    if (limitOn.checked && s.fn) showLimit(s.fn, topPoints, c.derivative)
     // The secant uses only f, never the derivative, so moving the point does not recompute f'.
     const secant: SecantResult | null = secantOn.checked && s.fn ? secantAt(s.fn, s.selectedX, hFromSlider(hBox.valueAsNumber)) : null
     if (secant && secant.kind === 'secant') {
@@ -427,6 +473,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   secondOn.addEventListener('change', render)
   q('#explorer-how').addEventListener('toggle', render)
   keysOn.addEventListener('change', render)
+  limitOn.addEventListener('change', render)
+  limitA.addEventListener('input', render)
+  limitH.addEventListener('input', render)
   hBox.addEventListener('input', render)
 
   // Related concepts come from the content data (src/content), not from this file.
@@ -445,6 +494,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     secantOn.checked = false
     secondOn.checked = false
     keysOn.checked = false
+    limitOn.checked = false
+    limitA.value = '0'
+    limitH.value = '0'
     gBox.value = ''
     gBox.dispatchEvent(new Event('input'))
     hBox.value = '0'
