@@ -1,7 +1,7 @@
 // ui.ts: the Graph Lab tab. A list of formula rows on the left (with sliders,
 // key points and an on-screen keypad), the graph on the right. All rows are
 // read together by sheet.ts and drawn through graph.ts.
-import { drawGraph, attachViewControls, screenToWorld, worldToScreen, type GraphColors, type Curve, type Point } from '../graph.ts'
+import { drawGraph, attachViewControls, DEFAULT_VIEW, screenToWorld, worldToScreen, type GraphColors, type Curve, type Point } from '../graph.ts'
 import { attachNumberBox, clampExact } from '../sliders.ts'
 import { analyzeSheet, DEFAULT_SLIDER, type Sheet, type Slider } from './sheet.ts'
 import { zeros, extrema, crossings, yIntercept, type KeyPoint } from './keypoints.ts'
@@ -10,6 +10,8 @@ import { KEYS, applyKey } from './keypad.ts'
 import { loadLab, saveLab, newRow, MAX_ROWS, MAX_CHARS, type LabState, type LabRow } from './store.ts'
 import { PALETTE } from './palette.ts'
 import { storage } from '../storage.ts'
+import { fitView } from './fit.ts'
+import { attachInspector } from '../graph-inspect.ts'
 
 const SAVE_DELAY = 300 // ms after the last edit
 const KEYPOINT_DELAY = 150 // key points are worked out once things stop moving
@@ -31,6 +33,7 @@ export function createGraphLab(
       <div class="lab-actions">
         <button type="button" id="lab-add" class="primary">Add formula</button>
         <button type="button" id="lab-keypad-toggle" aria-expanded="false" aria-controls="lab-keypad">Keypad</button>
+        <button type="button" id="lab-fit">Fit view</button>
         <button type="button" id="lab-clear">Clear all</button>
       </div>
       <div id="lab-keypad" class="lab-keypad" role="group" aria-label="Maths keypad" hidden></div>
@@ -50,10 +53,18 @@ export function createGraphLab(
   const keypadEl = root.querySelector<HTMLDivElement>('#lab-keypad')!
   const summary = root.querySelector<HTMLParagraphElement>('#lab-summary')!
   const canvas = root.querySelector<HTMLCanvasElement>('#lab-graph')!
+  // A tap or click keeps a labelled point: a key point of the open formula first, then the curve under the pointer.
   const view = attachViewControls(canvas, root.querySelector('#lab-view')!, () => {
     draw()
     scheduleKeyPoints()
-  })
+  }, { hooks: { onTap: (e) => { keep.stick(e, preferKeyPoint) } } })
+  const keep = attachInspector(canvas, () => view.view(), () => visibleCurves().map((c) => ({ id: c.id, fn: c.fn, color: c.color, name: `formula ${c.n}` })), { hover: false })
+  function preferKeyPoint(w: { x: number; y: number }, perPixel: number) {
+    const { row } = rowOf(lastInput)
+    const near = activePoints().find((p) => Math.hypot(p.x - w.x, p.y - w.y) <= 10 * perPixel)
+    const target = row && !row.hidden ? visibleCurves().find((c) => c.id === row.id) : undefined
+    return near && target ? { id: target.id, x: near.x, y: near.y, color: target.color } : null
+  }
 
   let state: LabState = loadLab(storage)
   let sheet: Sheet = analyzeSheet(state.rows, state.sliders)
@@ -435,6 +446,12 @@ export function createGraphLab(
   addButton.addEventListener('click', () => {
     if (state.rows.length >= MAX_ROWS) return
     addRowAfter(state.rows.length - 1)
+  })
+
+  root.querySelector('#lab-fit')!.addEventListener('click', () => {
+    const fns = visibleCurves().map((c) => c.fn)
+    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
+    view.setView(fitView(fns, aspect, DEFAULT_VIEW))
   })
 
   root.querySelector('#lab-clear')!.addEventListener('click', () => {

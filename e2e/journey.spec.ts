@@ -207,3 +207,43 @@ test('on a phone a tap on the curve keeps its coordinates', async ({ page, isMob
   await page.touchscreen.tap(b2.x + b2.width / 2 + (-2.5 / 10) * (b2.width / 2), b2.y + b2.height / 2 - (6.25 / 10) * (b2.width / 2))
   await expect(page.locator('#explorer-top ~ .graph-inspect .gi-stuck.gi-tip')).toHaveCount(1)
 })
+
+test.describe('Graph Lab: keep points and fit the view', () => {
+  test.skip(({ isMobile }) => isMobile, 'mouse only')
+  const openLab = async (page: Page, formula: string) => {
+    await page.goto('/#lab')
+    await page.locator('#lab-clear').click() // start from one empty formula
+    const box = page.locator('.lab-input').first()
+    await box.fill(formula)
+    await expect(page.locator('#lab-summary')).toContainText('Plotted')
+    return box
+  }
+
+  test('a click on the curve keeps its point, and Escape removes it', async ({ page }) => {
+    await openLab(page, 'x^2 - 4')
+    const c = (await page.locator('#lab-graph').boundingBox())!
+    // The default view shows 10 units each way across the width.
+    const at = (x: number, y: number) => ({ x: c.x + c.width / 2 + (x / 10) * (c.width / 2), y: c.y + c.height / 2 - (y / 10) * (c.width / 2) })
+    const p = at(3, 5)
+    await page.mouse.click(p.x, p.y)
+    const kept = page.locator('#lab-graph ~ .graph-inspect .gi-stuck.gi-tip')
+    await expect(kept).toHaveCount(1)
+    await expect(kept).toContainText('5')
+    await page.keyboard.press('Escape')
+    await expect(kept).toHaveCount(0)
+  })
+
+  test('Fit view zooms in on a small curve and out on a wide one', async ({ page }) => {
+    await openLab(page, '0.1*(x^2 - 1)')
+    const range = page.locator('#lab-view .view-range')
+    await page.locator('#lab-fit').click()
+    const small = (await range.textContent())!
+    expect(small).toMatch(/from/)
+    const width = (t: string) => { const m = t.replace(/−/g, '-').match(/x from (-?[\d.]+) to (-?[\d.]+)/)!; return Number(m[2]) - Number(m[1]) }
+    await page.locator('.lab-input').first().fill('(x - 20)*(x + 20)')
+    await expect(page.locator('#lab-summary')).toContainText('Plotted')
+    await page.locator('#lab-fit').click()
+    const big = (await range.textContent())!
+    expect(width(big)).toBeGreaterThan(width(small) * 3)
+  })
+})
