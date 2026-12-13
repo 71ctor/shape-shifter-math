@@ -9,6 +9,8 @@ import { createExplorerState } from './state.ts'
 import { riemannSum, exactIntegral } from '../engine/integrate.ts'
 import { parseFunction } from '../engine/expression.ts'
 import { limitAt } from '../engine/limits.ts'
+import { optimum } from '../engine/optimum.ts'
+import { derivative } from '../engine/derivative.ts'
 
 export const ANSWER_TOLERANCE = 1e-6 // relative to the slope, at least 1e-6 absolute
 export const MIN_ROUNDED_DECIMALS = 3 // a typed decimal with at least this many places may be a rounded answer
@@ -38,6 +40,17 @@ export type Expected = { kind: 'slope'; slope: number } | { kind: 'value'; value
 
 // What the engine says about the exercise: a slope, or that there is no slope (a corner, a jump, a gap).
 export function expectedOf(exercise: Exercise): Expected {
+  if (exercise.kind === 'optimum') {
+    const f = parseFunction(exercise.expression)
+    if (!f.ok) return { kind: 'none', reason: f.message }
+    const d = derivative(f.tree)
+    if (!d.ok) return { kind: 'none', reason: d.message }
+    const calc = compile(d.tree)
+    const best = optimum(f.fn, (x) => calc({ x }), exercise.from, exercise.to, exercise.goal)
+    if (!best) return { kind: 'none', reason: 'There is no best value inside this domain.' }
+    const v = exercise.ask === 'x' ? best.x : best.value
+    return { kind: 'value', value: Number(v.toFixed(6)), label: exercise.ask === 'x' ? 'best x' : 'best value' }
+  }
   if (exercise.kind === 'limit') {
     const f = parseFunction(exercise.expression)
     if (!f.ok) return { kind: 'none', reason: f.message }

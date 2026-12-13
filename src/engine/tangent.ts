@@ -59,7 +59,7 @@ const agree = (a: number, b: number) => Math.abs(a - b) <= AGREE * Math.max(1, M
 const round = (v: number) => String(Number(v.toPrecision(6)))
 
 function lineText(slope: number, intercept: number): string {
-  const m = Number(slope.toPrecision(6))
+  const m = Math.abs(slope) < 1e-12 ? 0 : Number(slope.toPrecision(6)) // rounding noise at a flat point is 0
   const b = Number(intercept.toPrecision(6))
   let t = 'y = '
   if (m === 1) t += 'x'

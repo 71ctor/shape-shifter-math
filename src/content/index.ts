@@ -3,8 +3,9 @@ import type { Concept } from './schema.ts'
 import { derivative } from './concepts/derivative.ts'
 import { riemannSum } from './concepts/riemann-sum.ts'
 import { limits } from './concepts/limits.ts'
+import { optimisation } from './concepts/optimisation.ts'
 
-export const CONCEPTS: readonly Concept[] = [limits, derivative, riemannSum]
+export const CONCEPTS: readonly Concept[] = [limits, derivative, riemannSum, optimisation]
 
 export function getConcept(id: string): Concept | undefined {
   return CONCEPTS.find((c) => c.id === id)

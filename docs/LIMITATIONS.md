@@ -165,3 +165,9 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 
 * Exercise answers come from the numerical limit estimate, rounded to 6 decimals, so the lesson says "about". "No limit here" is right when the sides disagree or the values grow without bound.
 * The lesson graph uses a fixed view around a, with one marker 0.5 away on each side. The step by step walk is in the Explorer limit mode. The derivative lesson now names limits as a prerequisite, so Learn suggests it, and limits is the first lesson in the list.
+
+## Optimisation lesson
+
+* Exercise answers come from `src/engine/optimum.ts`: turning points where f' changes sign (sampled, then bisected), with the domain ends checked. If an end beats every turning point there is no answer. A very narrow peak between samples could be missed.
+* The graph window has its own y scale so the box volume fits (`halfY` in the view). Other graphs still use one scale for both axes. The turning points are not marked on the practice step.
+* Tangent line text now treats a slope below 1e-12 as 0, so a flat top reads "y = 592.593".
