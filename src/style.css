@@ -1535,3 +1535,19 @@ html.graph-expanded-open { overflow: hidden; }
   font-size: 1.25rem;
   font-family: var(--display);
 }
+
+/* ---------- About page and footer ---------- */
+.about-card {
+  max-width: 44rem;
+}
+.about-card p,
+.about-card ol {
+  margin: 0 0 var(--s4);
+}
+.site-foot {
+  margin-top: var(--s6);
+  font-size: var(--t-sm);
+}
+.site-foot a {
+  color: var(--ink);
+}

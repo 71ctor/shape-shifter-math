@@ -145,7 +145,26 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <h2 id="learn-title" class="view-title" tabindex="-1">Learn <span class="level">Step by step</span></h2>
     <div id="learn"></div>
   </section>
+  <section id="view-about" class="view about" aria-labelledby="about-title" hidden>
+    <h2 id="about-title" class="view-title" tabindex="-1">About Shape Shifter</h2>
+    <section class="panel about-card">
+      <h3 class="explorer-h">What this is</h3>
+      <p>Shape Shifter helps you see how maths works. You change a number or move a point and the graph moves with you. It is made for anyone who wants to learn maths, and it works best when you can see the idea.</p>
+      <h3 class="explorer-h">How to start</h3>
+      <ol>
+        <li>Open <a href="#explorer">Explore</a> and type a function such as x^2.</li>
+        <li>Drag the point along the curve. Watch the tangent line, the slope and the derivative graph.</li>
+        <li>Read the explanation, then try <a href="#learn">Learn</a> and <a href="#practice">Practice</a>.</li>
+      </ol>
+      <h3 class="explorer-h">Privacy</h3>
+      <p>We do not ask you to sign in and we do not collect personal data. Your scores, saved experiments and theme stay in your own browser. The optional Hint button sends only maths numbers, such as the sliders, to an AI service. It never sends your name or anything you type in free text.</p>
+      <h3 class="explorer-h">Limits</h3>
+      <p>The maths is exact where we can make it exact. When we cannot, the site says so. Known limits are listed in the project notes on GitHub.</p>
+      <p><a href="https://github.com/71ctor/shape-shifter-math">See the code on GitHub</a></p>
+    </section>
+  </section>
   </main>
+  <footer class="site-foot"><a href="#about">About and privacy</a></footer>
 `
 
 const canvas = document.querySelector<HTMLCanvasElement>('#graph')!
@@ -305,7 +324,7 @@ announce()
 
 // --- Concept library and moving between screens ---
 // The address ends in #library, #transform or #slope, so Back works and links can be shared.
-const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer', 'integration', 'learn'] as const
+const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer', 'integration', 'learn', 'about'] as const
 type View = (typeof VIEWS)[number]
 
 function updateCards(): void {
