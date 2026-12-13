@@ -1466,3 +1466,33 @@ html.graph-expanded-open { overflow: hidden; }
   display: flex;
 }
 .graph-panel.expanded .explorer-canvas-wrap canvas { height: 100%; }
+
+/* Function input: a slim bar. The field and the example chips share a row on wide screens, and the
+   error line takes no room until there is an error. */
+.ex-input {
+  padding: var(--s4) var(--s5);
+}
+.ex-input .explorer-error:empty {
+  display: none;
+}
+.ex-input .explorer-chips {
+  margin-top: var(--s2);
+}
+@media (min-width: 1000px) {
+  .ex-input #explorer-input-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label label'
+      'field chips'
+      'help help'
+      'error error';
+    column-gap: var(--s4);
+    align-items: center;
+  }
+  .ex-input #explorer-input-box > label { grid-area: label; }
+  .ex-input #explorer-input-box > input { grid-area: field; }
+  .ex-input #explorer-input-box > .explorer-chips { grid-area: chips; margin-top: 0; flex-wrap: nowrap; }
+  .ex-input #explorer-input-box > .explorer-help { grid-area: help; margin: var(--s2) 0 0; }
+  .ex-input #explorer-input-box > .explorer-error { grid-area: error; }
+}
