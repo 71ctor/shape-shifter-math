@@ -111,6 +111,27 @@ flowchart LR
 
 `src/main.ts` connects these parts and redraws the page when something changes.
 
+## Explorer (functions and derivatives)
+
+Open the Explorer from the main menu. Type a function such as `x^2`, `3x^2 - 2x + 1` or `sin(x)`. The page shows the function, its exact derivative, a movable point with its tangent line, and the matching point on the derivative graph. Drag the point, use the arrow keys, or pick a template with sliders for a, b and c. Known limits are in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
+Folder map:
+
+* `src/engine`: maths with no page code (parse, derivative, tangent, explanations).
+* `src/explorer`: the Explorer page (input, state, readout, point movement, sliders).
+* `src/content`: lesson data for each concept.
+* `src/lab`: the expression parser and evaluator.
+* `tests`: Vitest tests.
+
+Commands, in Windows PowerShell:
+
+```powershell
+npm install
+npm run dev
+npm test
+npm run build
+```
+
 ## Security
 
 - **The key stays on the server.** `GEMINI_API_KEY` is only read inside `api/hint.ts`. The browser never sees it. Also, `.env` is in `.gitignore`. Error logs show the error text but never the key.
