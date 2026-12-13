@@ -1,7 +1,7 @@
 // readout.ts: pure helpers that turn the Explorer state into text and draw instructions.
 // No DOM and no canvas code, so everything here is unit tested.
 import type { ExplorerState } from './state.ts'
-import { formatNumber } from '../engine/explain.ts'
+import { formatNumber, explainSlope, type Explanation, type Level } from '../engine/explain.ts'
 
 const SUPERSCRIPT: Record<string, string> = {
   '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻',
@@ -89,5 +89,28 @@ export function drawSpec(s: ExplorerState): DrawSpec {
       curve: s.derivativeFn,
       marker: t?.kind === 'tangent' ? { x: s.selectedX, y: t.slope } : null,
     },
+  }
+}
+
+// Everything the Explorer shows as text for one state, in one place, so it can be tested without a DOM.
+export interface ViewModel {
+  functionTitle: string // f(x) = x²
+  derivativeTitle: string // f′(x) = 2x, in reading notation
+  derivativePlain: string // f'(x) = 2x, plain text for copying
+  readout: Readout
+  explanation: Explanation | null
+  topLabel: string
+  bottomLabel: string
+}
+
+export function viewModel(s: ExplorerState, level: Level): ViewModel {
+  return {
+    functionTitle: `f(x) = ${toNotation(s.expression)}`,
+    derivativeTitle: s.derivativeFn ? `f′(x) = ${toNotation(s.derivativeText)}` : '(not available)',
+    derivativePlain: s.derivativeFn ? `f'(x) = ${s.derivativeText}` : s.derivativeError,
+    readout: readout(s),
+    explanation: s.tangent ? explainSlope(s.tangent, level) : null,
+    topLabel: describeTop(s),
+    bottomLabel: describeBottom(s),
   }
 }

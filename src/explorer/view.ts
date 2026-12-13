@@ -5,10 +5,10 @@ import { attachViewControls, type GraphColors, type Curve, type Point } from '..
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput } from './input.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
-import { drawSpec, describeTop, describeBottom, readout, toNotation } from './readout.ts'
+import { drawSpec, readout, viewModel } from './readout.ts'
 import { CONCEPTS, getConcept } from '../content/index.ts'
 import { DEFAULT_X } from './pointer.ts'
-import { explainSlope, type Level } from '../engine/explain.ts'
+import type { Level } from '../engine/explain.ts'
 import { createParamControls } from './params.ts'
 import { pointerToX, nextX, visibleRange } from './pointer.ts'
 import { worldToScreen } from '../graph.ts'
@@ -132,19 +132,20 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       view: { cx: view.cx, cy: 0, half: view.half },
     })
 
-    q('#explorer-f-text').textContent = `f(x) = ${toNotation(s.expression)}`
-    q('#explorer-d-text').textContent = s.derivativeFn ? `f′(x) = ${toNotation(s.derivativeText)}` : '(not available)'
-    q('#explorer-d-plain').textContent = s.derivativeFn ? `f'(x) = ${s.derivativeText}` : s.derivativeError
-    top.setAttribute('aria-label', describeTop(s))
-    bottom.setAttribute('aria-label', describeBottom(s))
+    const m = viewModel(s, level.value as Level)
+    q('#explorer-f-text').textContent = m.functionTitle
+    q('#explorer-d-text').textContent = m.derivativeTitle
+    q('#explorer-d-plain').textContent = m.derivativePlain
+    top.setAttribute('aria-label', m.topLabel)
+    bottom.setAttribute('aria-label', m.bottomLabel)
 
-    const r = readout(s)
+    const r = m.readout
     if (document.activeElement !== xBox) xBox.value = String(s.selectedX)
     q('#explorer-fx').textContent = r.fx
     q('#explorer-slope').textContent = r.slope
     q('#explorer-tangent').textContent = r.tangent || 'none'
     q('#explorer-note').textContent = r.note
-    const explanation = s.tangent ? explainSlope(s.tangent, level.value as Level) : null
+    const explanation = m.explanation
     q('#explorer-explain').innerHTML = explanation
       ? `<p class="explorer-explain-title">${escapeHtml(explanation.title)}</p>${explanation.lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}`
       : ''
