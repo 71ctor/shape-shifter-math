@@ -1629,3 +1629,23 @@ html.graph-expanded-open { overflow: hidden; }
 .site-foot a {
   color: var(--ink);
 }
+
+/* Skip link: hidden until a keyboard user tabs to it. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  background: #111827;
+  color: #fff;
+  border: 2px solid #fff;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+#main:focus {
+  outline: none;
+}
