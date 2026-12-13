@@ -47,6 +47,6 @@ describe('the page', () => {
     for (const id of ['explorer-play', 'explorer-pause', 'explorer-play-reset', 'explorer-speed']) expect(src).toContain(`id="${id}"`)
     expect(src).toMatch(/visibilitychange/)
     expect(src).toMatch(/prefers-reduced-motion: reduce/)
-    expect(src).toMatch(/pointerdown', \(event\) => \{\r?\n\s+pause\(\)/)
+    expect(src).toMatch(/pointerdown', \(event\) => \{\r?\n(\s+if \(event\.button !== 0\)[^\n]*\r?\n)?\s+pause\(\)/)
   })
 })

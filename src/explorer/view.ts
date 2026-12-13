@@ -1,6 +1,7 @@
 // view.ts: the Explorer screen. Two canvases (f on top, f' below), a readout, the
 // expression box and the explanation. All numbers come from the state store; this file
 // only draws and listens. The drawing itself is done by the helpers in ../graph.ts.
+import { attachSuperscriptTyping } from '../lab/superscript.ts'
 import { attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
@@ -72,7 +73,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
         <section class="panel ex-params" aria-label="Parameters"><div id="explorer-params"></div>
           <div class="compare-box">
             <label class="explorer-label" for="explorer-g">Compare with g(x) (optional)</label>
-            <input id="explorer-g" class="explorer-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="explorer-g-error" placeholder="for example x^3">
+            <input id="explorer-g" class="explorer-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="explorer-g-error" placeholder="for example x³">
             <p id="explorer-g-error" class="explorer-error" aria-live="polite"></p>
           </div>
         </section>
@@ -206,7 +207,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     render()
     const v = controls.view()
     store.setView({ xMin: v.cx - v.half, xMax: v.cx + v.half, yMin: v.cy - v.half, yMax: v.cy + v.half })
-  }, { pan: false })
+  }, { linked: [bottom, secondCanvas] })
   bottom.tabIndex = 0
   const handle = q<HTMLElement>('#explorer-handle')
   skipLink(root, () => handle)
@@ -240,6 +241,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   // g lives in its own store: typing in g never touches f's store, and moving the point never touches g's.
   const compare = createCompare()
   const gBox = q<HTMLInputElement>('#explorer-g')
+  attachSuperscriptTyping(gBox)
   let lastG: ParsedFunction | null = null
   gBox.addEventListener('input', () => {
     if (gBox.value.trim() === '') {
@@ -547,6 +549,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       store.setSelectedX(pointerToX(controls.view(), event.clientX - box.left, box.width))
     }
     canvas.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return // right button pans the graph
       pause()
       dragging = true
       startX = store.getState().selectedX

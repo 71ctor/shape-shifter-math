@@ -77,7 +77,7 @@ export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
   }
 
   // Zoom buttons, wheel and keys. No drag to pan here: dragging moves the point.
-  const viewControls = attachViewControls(canvas, root.querySelector('#slope-view')!, () => render(), { pan: false })
+  const viewControls = attachViewControls(canvas, root.querySelector('#slope-view')!, () => render())
 
   // Redraws the curve, the tangent and the point, and updates the slope number.
   function render(): void {
@@ -130,6 +130,7 @@ export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
     render()
   }
   canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return // right button pans the graph
     dragging = true
     canvas.setPointerCapture(event.pointerId)
     moveTo(event)

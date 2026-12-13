@@ -1,6 +1,7 @@
 // main.ts: builds the page (concept library, Simulation 1, Simulation 2) and connects the parts.
 import './style.css'
 import { drawGraph, attachViewControls, type GraphColors } from './graph.ts'
+import { prettifyPowers } from './prettify.ts'
 import { createSliders, DEFAULTS, type Params } from './sliders.ts'
 import { FUNCTIONS, transform, equationText, describeGraph } from './maths.ts'
 import { createQuiz } from './quiz.ts'
@@ -66,7 +67,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <h2 id="transform-title" class="view-title" tabindex="-1">Transform a function <span class="level">Beginner</span></h2>
   <div class="layout">
     <div class="graph-panel">
-      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag with the mouse or use the arrow keys to move the view, plus and minus to zoom."></canvas>
+      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag with the right mouse button or use the arrow keys to move the view, plus and minus to zoom."></canvas>
       <div class="graph-foot">
         <ul class="legend">
           <li><span class="swatch swatch-mine" aria-hidden="true"></span>Your graph</li>
@@ -160,7 +161,7 @@ function readColors(): { graph: GraphColors; mine: string; start: string; target
 let colors = readColors()
 
 // Zoom buttons, mouse wheel, drag to pan and keys for the main graph.
-const graphView = attachViewControls(canvas, document.querySelector('#graph-view')!, () => render(), { pan: true })
+const graphView = attachViewControls(canvas, document.querySelector('#graph-view')!, () => render())
 
 // Redraws everything from the current dropdown and slider values.
 // In free play the dashed line is the original f. In the quiz it is the target.
@@ -440,3 +441,6 @@ document.querySelector('#hint-hide')!.addEventListener('click', () => {
   hintBoxFrame.hidden = true
   hintButton.focus()
 })
+
+// Powers in the page text read as x², not x^2.
+prettifyPowers(document.querySelector<HTMLElement>('#app')!)

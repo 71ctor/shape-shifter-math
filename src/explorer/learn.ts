@@ -13,7 +13,7 @@ import { describeStep } from './announce.ts'
 import { integrationModel, paintRects } from './integration.ts'
 import { parseFunction } from '../engine/expression.ts'
 import { limitAt, describeLimit } from '../engine/limits.ts'
-import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
+import { drawGraph, attachRightPan, attachExpand, DEFAULT_VIEW, type GraphColors, type Curve, type Point, type View } from '../graph.ts'
 
 // What the graph shows on one step: a point and tangent (slope lessons) or rectangles (area lessons).
 export type Scene =
@@ -178,7 +178,19 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     note.append(link, ' first.')
   }
 
+  // Right-drag moves the graph. The shift is forgotten when the scene changes.
+  let base: View = DEFAULT_VIEW
+  let shift = { x: 0, y: 0 }
+  const shown = (v: View): View => ({ ...v, cx: v.cx + shift.x, cy: v.cy + shift.y })
+  attachRightPan(canvas, () => shown(base), (v) => {
+    shift = { x: v.cx - base.cx, y: v.cy - base.cy }
+    render()
+  })
+
+  attachExpand(canvas, () => render())
+
   function setScene(scene: Scene): void {
+    shift = { x: 0, y: 0 }
     store.setExpression(scene.expression)
     area = scene.kind === 'area' ? scene : null
     limit = scene.kind === 'limit' ? scene : null
@@ -215,10 +227,12 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     q('#learn-slope').textContent = model.ok ? model.sumText : model.message
     q('#learn-tangent').textContent = model.ok ? model.exactText : ''
     const curves: Curve[] = model.ok ? [{ fn: model.fn, color: c.f, width: 3 }] : []
-    drawGraph(canvas, curves, c.graph, [], DEFAULT_VIEW)
+    base = DEFAULT_VIEW
+    const view = shown(base)
+    drawGraph(canvas, curves, c.graph, [], view)
     const w = canvas.clientWidth
     const h = canvas.clientHeight
-    if (model.ok && w > 0 && h > 0) paintRects(canvas.getContext('2d')!, model.rects, DEFAULT_VIEW, w, h, c.tangent, c.tangent)
+    if (model.ok && w > 0 && h > 0) paintRects(canvas.getContext('2d')!, model.rects, view, w, h, c.tangent, c.tangent)
     canvas.setAttribute('aria-label', model.ok ? model.description : 'Graph for this step')
   }
 
@@ -229,7 +243,8 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     if (!f.ok) return
     const r = limitAt(f.fn, l.a)
     const lines = describeLimit(r, l.a)
-    const view = { cx: l.a, cy: 0, half: 4 }
+    base = { cx: l.a, cy: 0, half: 4 }
+    const view = shown(base)
     const points: Point[] = [l.a - 0.5, l.a + 0.5].filter((x) => Number.isFinite(f.fn(x))).map((x) => ({ x, y: f.fn(x), color: c.tangent, shape: 'square', small: true }))
     if ((r.status === 'hole' || r.status === 'differs') && r.value !== null) points.push({ x: l.a, y: r.value, color: c.tangent, hollow: true, label: 'hole' })
     q('#learn-f').textContent = `f(x) = ${l.expression}, near x = ${l.a}`
@@ -253,7 +268,8 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     const curves: Curve[] = [{ fn: spec.top.curve, color: c.f, width: 3 }]
     if (spec.top.tangent) curves.push({ fn: spec.top.tangent, color: c.tangent, width: 2.5, dashed: true })
     const points: Point[] = spec.top.point ? [{ ...spec.top.point, color: c.tangent, shape: 'circle' }] : []
-    const view = slopeScene?.window ?? DEFAULT_VIEW
+    base = slopeScene?.window ?? DEFAULT_VIEW
+    const view = shown(base)
     let label = m.topLabel
     if (slopeScene?.keys && s.fn) {
       // The turning points in view, so the best value is visible. On the practice step they are not marked.

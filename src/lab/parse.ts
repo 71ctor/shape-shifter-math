@@ -29,13 +29,15 @@ const MULTI_ARG = new Set(['min', 'max'])
 // Names that a run of letters is split into, longest first (so 'asin' wins over 'a').
 const NAMES = [...BUILTINS, 'pi', 'theta'].sort((a, b) => b.length - a.length)
 
+import { fromSuperscripts } from './superscript.ts'
+
 // Turns typed maths symbols into plain ones and makes everything lower case.
 export function normalize(text: string): string {
   const swaps: Record<string, string> = {
-    '·': '*', '×': '*', '−': '-', '÷': '/', '²': '^2', '³': '^3',
+    '·': '*', '×': '*', '−': '-', '÷': '/',
     'π': 'pi', 'θ': 'theta', '≤': '<=', '≥': '>=',
   }
-  return [...text.toLowerCase()].map((ch) => swaps[ch] ?? ch).join('')
+  return [...fromSuperscripts(text).toLowerCase()].map((ch) => swaps[ch] ?? ch).join('')
 }
 
 // ---------------------------------------------------------------------------

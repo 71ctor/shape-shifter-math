@@ -8,7 +8,8 @@ import { toNotation } from './readout.ts'
 import { toText } from '../engine/derivative.ts'
 import { skipLink } from './skip.ts'
 import { createAnnouncer, toFraction } from './announce.ts'
-import { drawGraph, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
+import { attachSuperscriptTyping } from '../lab/superscript.ts'
+import { drawGraph, attachRightPan, attachExpand, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
 
 export interface IntegrationInput {
   text: string
@@ -149,7 +150,7 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
     <div class="explorer-grid integration">
       <section class="panel ex-input" aria-label="Integration settings">
         <label class="explorer-label" for="int-input">Function f(x)</label>
-        <input id="int-input" class="explorer-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="x^2" aria-describedby="int-message">
+        <input id="int-input" class="explorer-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="x²" aria-describedby="int-message">
         <p id="int-message" class="explorer-hint" role="status" aria-live="polite"></p>
         <div class="int-row">
           <label class="explorer-label" for="int-a">Lower bound a</label>
@@ -197,16 +198,19 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
   const canvas = q<HTMLCanvasElement>('#int-canvas')
   skipLink(root, () => canvas)
   const input = q<HTMLInputElement>('#int-input')
+  attachSuperscriptTyping(input)
   const aBox = q<HTMLInputElement>('#int-a')
   const bBox = q<HTMLInputElement>('#int-b')
   const rule = q<HTMLSelectElement>('#int-rule')
   const range = q<HTMLInputElement>('#int-n')
   const nBox = q<HTMLInputElement>('#int-n-box')
-  const controls = attachViewControls(canvas, q('#int-bar'), () => render(), { pan: true })
+  const controls = attachViewControls(canvas, q('#int-bar'), () => render())
   let last: IntegrationModel = { ok: false, message: '' }
   const announcer = createAnnouncer(q('#int-live'))
   const accCanvas = q<HTMLCanvasElement>('#int-acc-canvas')
   const accX = q<HTMLInputElement>('#int-acc-x')
+  attachRightPan(accCanvas, controls.view, controls.setView, true) // A shares the x range of f
+  attachExpand(accCanvas, () => render())
   let accCache: { key: string; result: Accumulation | null } = { key: '', result: null }
 
   // A shares the view of the f graph (so the x positions line up) and is rebuilt only when f, a or the range change.
