@@ -1,21 +1,27 @@
 # Shape Shifter Math: Stack
 
+This file describes the stack as it is today. It is not a list of limits. Change any part when a ticket needs it and record the reason in the ticket.
+
 ## Language
 - TypeScript (strict)
 
 ## Framework
-- Vite (vanilla-ts template), no React
-- Plain HTML + CSS, no UI library
+- Vite (vanilla-ts template), plain HTML and CSS
+- Staying on Vite for now (decision in ticket S-2). React or Next.js can be used if the team decides to move.
 
 ## Graphs
 - HTML Canvas 2D, drawn by hand
-- Plotly only if canvas gets too slow
+- A chart library such as Plotly can be added if a ticket needs it
+
+## Maths
+- Pure functions in src/maths.ts, independent of the UI
+- Own expression parser in src/lab, no math.js (decision in S-2)
 
 ## AI
 - Gemini Flash via @google/genai
-- Called ONLY from a Vercel function: /api/hint.ts
-- API key in .env (local) and Vercel env vars (live)
-- If Gemini fails, show a fixed fallback hint. The sim must still work.
+- Called only from a Vercel function: /api/hint.ts
+- API key in .env (local) and Vercel env vars (live), never in the browser
+- If Gemini fails, show a fixed fallback hint. The app must still work with zero AI.
 
 ## Data
 - No database
@@ -28,11 +34,12 @@
 ## Folder layout
 - index.html
 - src/main.ts       app setup
-- src/graph.ts      draws y = a·f(b(x − c)) + d
-- src/sliders.ts    a, b, c, d controls
-- src/quiz.ts       guided activity + quiz
+- src/graph.ts      canvas drawing
+- src/sliders.ts    parameter controls
+- src/quiz.ts       guided activity and quiz
+- src/lab/          graph lab
 - api/hint.ts       Gemini call (server side)
 
 ## Rules
-- Keep the core sim working with zero AI
-- Small files, readable code I can explain
+- Keep the core experience working with zero AI
+- Small files, readable code
