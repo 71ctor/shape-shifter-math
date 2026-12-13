@@ -20,7 +20,8 @@ describe('lessonSteps', () => {
   })
   it('the worked example step sets x^2 at x = 3 and the explorer shows slope 6', () => {
     const step = steps.find((s) => s.key === 'workedExample')!
-    expect(step.scene).toEqual({ expression: 'x^2', x: 3 })
+    expect(step.scene).toEqual({ kind: 'slope', expression: 'x^2', x: 3 })
+    if (step.scene.kind !== 'slope') throw new Error('slope scene expected')
     const store = createExplorerState(step.scene.expression)
     store.setSelectedX(step.scene.x)
     const m = viewModel(store.getState(), 'slope')
@@ -29,6 +30,7 @@ describe('lessonSteps', () => {
   })
   it('every scene shows a slope the content states, and a tangent', () => {
     for (const s of steps) {
+      if (s.scene.kind !== 'slope') throw new Error('slope scene expected')
       const store = createExplorerState(s.scene.expression)
       store.setSelectedX(s.scene.x)
       expect(store.getState().tangent?.kind, s.key).toBe('tangent')
@@ -36,7 +38,7 @@ describe('lessonSteps', () => {
   })
   it('the practice step carries the first exercise, the other steps none', () => {
     expect(steps.filter((s) => s.exerciseIndex !== null).map((s) => s.key)).toEqual(['practice'])
-    expect(steps[6].scene).toEqual({ expression: derivative.exercises[0].expression, x: derivative.exercises[0].x0 })
+    expect(steps[6].scene).toEqual({ kind: 'slope', expression: derivative.exercises[0].expression, x: (derivative.exercises[0] as { x0: number }).x0 })
   })
   it('definition, worked example and application steps add their data lines', () => {
     expect(steps[2].extras.length).toBe(derivative.definitions.length + derivative.notation.length)

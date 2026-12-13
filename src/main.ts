@@ -12,7 +12,7 @@ import { createGraphLab } from './lab/ui.ts'
 import { createExplorer } from './explorer/view.ts'
 import { createIntegration } from './explorer/integration.ts'
 import { createLearn } from './explorer/learn.ts'
-import { getConcept } from './content/index.ts'
+import { CONCEPTS } from './content/index.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -122,7 +122,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <div id="integration"></div>
   </section>
   <section id="view-learn" class="view" aria-labelledby="learn-title" hidden>
-    <h2 id="learn-title" class="view-title" tabindex="-1">Learn <span class="level">The derivative, step by step</span></h2>
+    <h2 id="learn-title" class="view-title" tabindex="-1">Learn <span class="level">Step by step</span></h2>
     <div id="learn"></div>
   </section>
   </main>
@@ -238,7 +238,7 @@ const integration = createIntegration(document.querySelector('#integration')!, (
 })
 
 // --- Learn ---
-const learn = createLearn(document.querySelector('#learn')!, getConcept('derivative')!, () => {
+const learn = createLearn(document.querySelector('#learn')!, CONCEPTS, () => {
   const css = getComputedStyle(document.documentElement)
   const v = (name: string) => css.getPropertyValue(name).trim()
   return { graph: colors.graph, f: v('--curve-mine'), tangent: v('--curve-target') }

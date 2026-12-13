@@ -1316,6 +1316,18 @@ a.button {
   outline-offset: 2px;
 }
 
+/* A button that looks like a link (the prerequisite note in Learn). */
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* "Skip to graph": out of sight until it has focus, then a normal visible link. */
 .skip-link {
   position: absolute;

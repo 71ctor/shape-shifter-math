@@ -76,3 +76,9 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * The lesson has its own graph and state. It does not change the Explorer.
 * An answer can be a number or a constant expression such as 1/2, -3/4, 2/4, sqrt(2)/2 or cos(pi/4). It is read with the site's own parser (`parseAnswer` in `src/explorer/learn.ts`) and is never run as code. An answer with x or any letter gets a message.
 * The slope is accepted within 1e-6 (ANSWER_TOLERANCE, relative, at least 1e-6). A plain decimal with at least 3 places (MIN_ROUNDED_DECIMALS) is also accepted when it equals the slope rounded to that many places, so 0.707 is accepted for 0.7071. A decimal with fewer places must match the slope closely.
+
+## Lessons (Learn)
+
+* Learn lists every concept in `src/content/index.ts` in a lesson picker. Two lessons exist: The derivative and Area under a curve (Riemann sums). A lesson is either a slope lesson (`function-and-derivative` visualisation) or an area lesson (`riemann-sum` visualisation); the step rendering code is the same for both.
+* Area practice answers are checked by `riemannSum` (for a sum) or the exact antiderivative (for an exact area), never by a stored string. If no antiderivative is known, an exact area exercise cannot be answered, so content must only ask for one where it is known (a test checks this).
+* The Riemann lesson graph shows the rectangles fixed by the lesson (a, b, n and the rule). To change them, open the Integration view. Progress is not saved between visits.
