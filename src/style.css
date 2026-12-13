@@ -1496,3 +1496,30 @@ html.graph-expanded-open { overflow: hidden; }
   .ex-input #explorer-input-box > .explorer-help { grid-area: help; margin: var(--s2) 0 0; }
   .ex-input #explorer-input-box > .explorer-error { grid-area: error; }
 }
+
+/* Wide screens: f and f' side by side, so moving the point shows both at once without scrolling.
+   The legend and the zoom buttons take the full width underneath. */
+@media (min-width: 1200px) {
+  .explorer-graphs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .explorer-graphs .graph-foot {
+    grid-column: 1 / -1;
+  }
+  .explorer-graphs .graph-panel canvas {
+    aspect-ratio: 4 / 3;
+  }
+  /* The "plain text to copy" line moves under its graph, so both graphs start at the same height. */
+  .explorer-graphs .graph-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .explorer-graphs .graph-panel > .graph-expand {
+    top: 40px; /* below the title, inside the graph, like the one on f(x) */
+  }
+  .explorer-graphs .graph-panel .explorer-plain {
+    order: 5;
+    margin-top: var(--s2);
+  }
+}
