@@ -17,54 +17,68 @@ import { CONCEPTS } from './content/index.ts'
 import { encodeShare, decodeShare, isExplorerHash, createThrottle } from './explorer/share.ts'
 import { storage } from './storage.ts'
 
+// Explore has four modes. They are separate screens, so each one links to the others.
+const MODE_TABS = `<nav class="mode-tabs" aria-label="Explore modes">
+      <a href="#explorer">Derivative</a>
+      <a href="#integration">Area</a>
+      <a href="#transform">Transform</a>
+      <a href="#slope">Slope</a>
+    </nav>`
+
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="site-head">
-    <h1>Shape Shifter</h1>
+    <h1><a href="#library">Shape Shifter</a></h1>
     <p class="tagline">Change the numbers, watch the graph, learn why.</p>
     <nav class="site-nav" aria-label="Main">
-      <a href="#library">Library</a>
-      <a href="#transform">Transform a function</a>
-      <a href="#slope">Slope of a curve</a>
-      <a href="#lab">Graph Lab</a>
-      <a href="#explorer">Explorer</a>
-      <a href="#integration">Integration</a>
+      <a href="#explorer">Explore</a>
       <a href="#learn">Learn</a>
+      <a href="#lab">Graph Lab</a>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
   <main id="main">
   <section id="view-library" class="view" aria-labelledby="library-title">
-    <h2 id="library-title" class="view-title" tabindex="-1">Concept library</h2>
-    <section class="subject" aria-labelledby="subject-title">
-      <h3 id="subject-title">Mathematics › Functions</h3>
-      <ul class="cards">
-        <li class="card panel">
-          <h4>Transform a function</h4>
-          <p class="card-meta"><span class="level">Beginner</span> Topic: graph transformations</p>
-          <p>Move a, b, c and d to stretch, flip and shift x², sin x and |x|. Includes a match the graph activity with AI hints.</p>
-          <p class="card-score" id="score-transform"></p>
-          <a class="button primary" href="#transform">Open simulation</a>
-        </li>
-        <li class="card panel">
-          <h4>Slope of a curve</h4>
-          <p class="card-meta"><span class="level">Intermediate</span> Topic: slope and tangent lines (first steps to derivatives)</p>
-          <p>Move a point along x², sin x or |x|. See the tangent line and the slope change live, and why.</p>
-          <p class="card-score" id="score-slope"></p>
-          <a class="button primary" href="#slope">Open simulation</a>
-        </li>
-        <li class="card panel">
-          <h4>Graph Lab</h4>
-          <p class="card-meta"><span class="level">Open sandbox</span> Topic: graph anything you can type</p>
-          <p>Type your own formulas, like y = x^3 - 2x or y = sin(x)/x, and see them drawn at once. Show, hide or delete each one.</p>
-          <a class="button primary" href="#lab">Open Graph Lab</a>
-        </li>
-      </ul>
+    <h2 id="library-title" class="view-title" tabindex="-1">Start here</h2>
+    <section class="start-card panel" aria-labelledby="start-title">
+      <h3 id="start-title">Explorer: see what a derivative really is</h3>
+      <p>Type a function. Drag a point along it. Watch the tangent line, the slope and the derivative graph move together.</p>
+      <a class="button primary" href="#explorer">Open the Explorer</a>
     </section>
+    <h3 class="explorer-h">Next steps</h3>
+    <ul class="cards">
+      <li class="card panel">
+        <h4>Learn step by step</h4>
+        <p class="card-meta"><span class="level">Guided</span></p>
+        <p>Short lessons on limits, area and optimisation, with a graph for each step.</p>
+        <a class="button primary" href="#learn">Open Learn</a>
+      </li>
+      <li class="card panel">
+        <h4>Transform a function</h4>
+        <p class="card-meta"><span class="level">Beginner</span></p>
+        <p>Move a, b, c and d to stretch, flip and shift a graph. Includes a match the graph activity.</p>
+        <p class="card-score" id="score-transform"></p>
+        <a class="button primary" href="#transform">Open Transform</a>
+      </li>
+      <li class="card panel">
+        <h4>Slope of a curve</h4>
+        <p class="card-meta"><span class="level">Intermediate</span></p>
+        <p>Move a point along a curve and see the slope change, and why.</p>
+        <p class="card-score" id="score-slope"></p>
+        <a class="button primary" href="#slope">Open Slope</a>
+      </li>
+      <li class="card panel">
+        <h4>Graph Lab</h4>
+        <p class="card-meta"><span class="level">Open sandbox</span></p>
+        <p>Type your own formulas and see them drawn at once.</p>
+        <a class="button primary" href="#lab">Open Graph Lab</a>
+      </li>
+    </ul>
   </section>
 
   <section id="view-transform" class="view" aria-labelledby="transform-title" hidden>
     <h2 id="transform-title" class="view-title" tabindex="-1">Transform a function <span class="level">Beginner</span></h2>
+    ${MODE_TABS}
   <div class="layout">
     <div class="graph-panel">
       <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag with the right mouse button or use the arrow keys to move the view, plus and minus to zoom."></canvas>
@@ -109,6 +123,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
   <section id="view-slope" class="view" aria-labelledby="slope-title" hidden>
     <h2 id="slope-title" class="view-title" tabindex="-1">Slope of a curve <span class="level">Intermediate</span></h2>
+    ${MODE_TABS}
     <div class="layout" id="slope-sim"></div>
     <section id="kc-slope" class="kc panel" aria-labelledby="kc-slope-title"></section>
   </section>
@@ -118,10 +133,12 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </section>
   <section id="view-explorer" class="view" aria-labelledby="explorer-title" hidden>
     <h2 id="explorer-title" class="view-title" tabindex="-1">Explorer <span class="level">Derivatives</span></h2>
+    ${MODE_TABS}
     <div id="explorer"></div>
   </section>
   <section id="view-integration" class="view" aria-labelledby="integration-title" hidden>
     <h2 id="integration-title" class="view-title" tabindex="-1">Integration <span class="level">Area under a curve</span></h2>
+    ${MODE_TABS}
     <div id="integration"></div>
   </section>
   <section id="view-learn" class="view" aria-labelledby="learn-title" hidden>
@@ -303,7 +320,12 @@ function route(moveFocus: boolean): void {
   const name = location.hash.slice(1).split('?')[0]
   const view: View = (VIEWS as readonly string[]).includes(name) ? (name as View) : 'library'
   for (const v of VIEWS) document.querySelector<HTMLElement>(`#view-${v}`)!.hidden = v !== view
+  const navTarget = ['integration', 'transform', 'slope'].includes(view) ? 'explorer' : view
   document.querySelectorAll<HTMLAnchorElement>('.site-nav a').forEach((link) => {
+    if (link.hash === `#${navTarget}`) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  })
+  document.querySelectorAll<HTMLAnchorElement>('.mode-tabs a').forEach((link) => {
     if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   })

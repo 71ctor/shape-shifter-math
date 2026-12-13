@@ -70,13 +70,6 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           <div class="view-controls" id="explorer-view" role="group" aria-label="Graph view"></div>
         </div>
       </div>
-        <section class="panel ex-params" aria-label="Parameters"><div id="explorer-params"></div>
-          <div class="compare-box">
-            <label class="explorer-label" for="explorer-g">Compare with g(x) (optional)</label>
-            <input id="explorer-g" class="explorer-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="explorer-g-error" placeholder="for example x³">
-            <p id="explorer-g-error" class="explorer-error" aria-live="polite"></p>
-          </div>
-        </section>
         <section class="panel ex-read" aria-labelledby="explorer-read-title">
           <h3 id="explorer-read-title" class="explorer-h">At the selected point</h3>
           <label class="explorer-label" for="explorer-x">x (type a value, or click a graph)</label>
@@ -104,6 +97,35 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           </dl>
           <p id="explorer-compare" class="explorer-note" hidden></p>
           <p id="explorer-domain" class="explorer-note"></p>
+        </section>
+        <section class="panel ex-explain" aria-labelledby="explorer-explain-title">
+          <h3 id="explorer-explain-title" class="explorer-h">What this means</h3>
+          <div id="explorer-explain" class="explorer-explain"></div>
+          <details id="explorer-how" class="explorer-how">
+            <summary>How we got f′</summary>
+            <p id="explorer-how-note" class="explorer-help"></p>
+            <ol id="explorer-how-list" class="explorer-steps"></ol>
+          </details>
+          <p id="explorer-live" class="sr-only" role="status" aria-live="polite"></p>
+        </section>
+        <details class="panel ex-more" id="explorer-more">
+          <summary class="explorer-h">More tools</summary>
+          <p class="explorer-help">Templates with sliders, compare with g(x), key points, limits, Taylor, f″, secant, saved experiments and related concepts.</p>
+        <section class="panel ex-params" aria-label="Parameters"><div id="explorer-params"></div>
+          <div class="compare-box">
+            <label class="explorer-label" for="explorer-g">Compare with g(x) (optional)</label>
+            <input id="explorer-g" class="explorer-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="explorer-g-error" placeholder="for example x³">
+            <p id="explorer-g-error" class="explorer-error" aria-live="polite"></p>
+          </div>
+        </section>
+          <div class="more-style">
+          <label class="explorer-label" for="explorer-level">Explanation style</label>
+          <select id="explorer-level" class="explorer-select">
+            <option value="plain">Plain words</option>
+            <option value="slope" selected>Slope words</option>
+            <option value="notation">Notation</option>
+          </select>
+          </div>
           <div class="keys-box">
             <label class="explorer-label"><input id="explorer-keys-on" type="checkbox"> Key points</label>
             <div id="explorer-keys-readout" hidden>
@@ -158,23 +180,6 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
               <p id="explorer-secant-note" class="explorer-note"></p>
             </div>
           </div>
-        </section>
-        <section class="panel ex-explain" aria-labelledby="explorer-explain-title">
-          <h3 id="explorer-explain-title" class="explorer-h">What this means</h3>
-          <label class="explorer-label" for="explorer-level">Explanation style</label>
-          <select id="explorer-level" class="explorer-select">
-            <option value="plain">Plain words</option>
-            <option value="slope" selected>Slope words</option>
-            <option value="notation">Notation</option>
-          </select>
-          <div id="explorer-explain" class="explorer-explain"></div>
-          <details id="explorer-how" class="explorer-how">
-            <summary>How we got f′</summary>
-            <p id="explorer-how-note" class="explorer-help"></p>
-            <ol id="explorer-how-list" class="explorer-steps"></ol>
-          </details>
-          <p id="explorer-live" class="sr-only" role="status" aria-live="polite"></p>
-        </section>
         <section class="panel ex-saved" aria-labelledby="explorer-saved-title">${EXPERIMENTS_HTML}
         </section>
         <section class="panel ex-related" aria-labelledby="explorer-related-title">
@@ -182,6 +187,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           <ul id="explorer-related" class="explorer-related"></ul>
           <button id="explorer-reset" class="explorer-reset" type="button">Reset the explorer</button>
         </section>
+        </details>
     </div>
   `
   const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!
@@ -622,10 +628,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   // Related concepts come from the content data (src/content), not from this file.
   const related = getConcept('derivative')?.related ?? []
   q('#explorer-related').innerHTML = related
-    .map((id) => {
+    .flatMap((id) => {
       const known = CONCEPTS.find((c) => c.id === id)
-      const title = known ? known.title : id.replace(/-/g, ' ').replace(/^./, (ch) => ch.toUpperCase())
-      return `<li>${escapeHtml(title)}${known ? '' : ' <span class="explorer-soon">(coming later)</span>'}</li>`
+      return known ? [`<li>${escapeHtml(known.title)}</li>`] : []
     })
     .join('')
 
