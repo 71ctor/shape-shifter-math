@@ -1523,3 +1523,15 @@ html.graph-expanded-open { overflow: hidden; }
     margin-top: var(--s2);
   }
 }
+
+/* The explanation is the lesson, so it is the largest text in the side panel. */
+.ex-explain .explorer-explain {
+  font-size: 1.125rem;
+  line-height: 1.55;
+  border-left: 4px solid var(--primary);
+  padding-left: var(--s3);
+}
+.ex-explain .explorer-explain-title {
+  font-size: 1.25rem;
+  font-family: var(--display);
+}
