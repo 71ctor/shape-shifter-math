@@ -139,3 +139,9 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * `src/engine/taylor.ts` builds degrees 0 to 8 from exact repeated differentiation. If a derivative has no value at a (sqrt(x), abs(x) at 0) it is refused with a message. Very long derivatives (more than 1,000,000 characters, for example tan(x) above degree 6) are refused too, so the page does not freeze.
 * The centre a is the point that was selected when the toggle was turned on (or when "Use the selected point as centre a" is pressed), so moving the point afterwards shows the error |f(x) − Tₙ(x)| away from a. Radius of convergence is not computed. The setting is not stored in the share link.
 * Coefficients are shown as fractions only when they match one exactly (1e-12), otherwise as rounded decimals. Not checked: phone, screen reader.
+
+## Area function A(x)
+
+* The Integration view draws A(x), the area from the lower bound a to x, computed numerically (adaptive Simpson, 800 cells over the visible range). It is an approximation, not an antiderivative. Tests: within 1e-4 of x², sin(x) and ln(x) on [−5, 5].
+* A stops where f has no value or a pole (same pole check as the graphs and the Riemann sum), or where the area grows past 100,000,000 or does not settle. A pole too narrow to be sampled can still be missed.
+* The slope of A is a central difference, so it matches f(x) to about 3 decimals, and is less exact at a corner or an edge. The x on A has its own slider (step 0.1). Not checked: phone, screen reader.

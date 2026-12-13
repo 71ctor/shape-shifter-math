@@ -3,6 +3,7 @@
 // when it comes from an antiderivative (src/engine/integrate.ts).
 import { parseFunction } from '../engine/expression.ts'
 import { riemannSum, antiderivative, exactIntegral, MAX_N, type Rule, type Rect } from '../engine/integrate.ts'
+import { accumulate, slopeOfA, type Accumulation } from '../engine/accumulate.ts'
 import { toNotation } from './readout.ts'
 import { toText } from '../engine/derivative.ts'
 import { skipLink } from './skip.ts'
@@ -74,6 +75,26 @@ export function describeIntegration(input: IntegrationInput, sum: number, exact:
   }
   if (below > 0) parts.push(`${below} ${below === 1 ? 'rectangle is' : 'rectangles are'} below the axis and count as negative area.`)
   return parts.join(' ')
+}
+
+// The text under the graph of A: the value at x, the slope of the tangent to A next to f(x), and where A stops.
+export function accumulationLines(acc: Accumulation, f: (x: number) => number, x: number): { lines: string[]; value: number; slope: number } {
+  if (!acc.ok) return { lines: [acc.message], value: NaN, slope: NaN }
+  const value = acc.at(x)
+  const slope = Number.isFinite(value) ? slopeOfA(acc.at, x) : NaN
+  const stops = acc.stops.map((s) => s.message)
+  if (!Number.isFinite(value)) return { lines: [`A has no value at x = ${fmt(x)}.`, ...stops], value, slope }
+  const fx = f(x)
+  return {
+    lines: [
+      `A(${fmt(x)}) is about ${fmt(value)}. This is a numerical approximation of the area from a = ${fmt(acc.a)}.`,
+      `Slope of A at x = ${fmt(x)}: about ${fmt(Number(slope.toPrecision(4)))}. f(${fmt(x)}) = ${Number.isFinite(fx) ? fmt(Number(fx.toPrecision(4))) : 'undefined'}.`,
+      'The slope of the area function is the height of f. That is the Fundamental Theorem of Calculus.',
+      ...stops,
+    ],
+    value,
+    slope,
+  }
 }
 
 // Draws the rectangles on a canvas that drawGraph has just painted. Positive area has a solid light fill.
@@ -153,6 +174,15 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
           <div class="graph-bar" id="int-bar"></div>
           <canvas id="int-canvas" role="img" aria-label="Graph of the function with rectangles under it"></canvas>
         </section>
+        <section class="graph-panel" aria-label="Area function">
+          <h3 class="graph-title">Area function A(x), from a to x (approximate)</h3>
+          <canvas id="int-acc-canvas" role="img" aria-label="Graph of the area function A"></canvas>
+          <div class="slider">
+            <label for="int-acc-x">Selected x on A</label>
+            <input id="int-acc-x" type="range" min="-10" max="10" step="0.1" value="1">
+          </div>
+          <div id="int-acc-text"></div>
+        </section>
       </div>
       <section class="panel ex-read" aria-label="Result">
         <p id="int-sum"></p>
@@ -175,6 +205,41 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
   const controls = attachViewControls(canvas, q('#int-bar'), () => render(), { pan: true })
   let last: IntegrationModel = { ok: false, message: '' }
   const announcer = createAnnouncer(q('#int-live'))
+  const accCanvas = q<HTMLCanvasElement>('#int-acc-canvas')
+  const accX = q<HTMLInputElement>('#int-acc-x')
+  let accCache: { key: string; result: Accumulation | null } = { key: '', result: null }
+
+  // A shares the view of the f graph (so the x positions line up) and is rebuilt only when f, a or the range change.
+  function showArea(model: IntegrationModel, view: View, c: IntegrationColors): void {
+    const out = q('#int-acc-text')
+    if (!model.ok) {
+      out.replaceChildren()
+      drawGraph(accCanvas, [], c.graph, [], view)
+      accCanvas.setAttribute('aria-label', 'No graph of A: the function or the bounds need fixing.')
+      return
+    }
+    const a = Number(aBox.value)
+    const lo = view.cx - view.half
+    const hi = view.cx + view.half
+    accX.min = String(Math.round(lo * 10) / 10)
+    accX.max = String(Math.round(hi * 10) / 10)
+    const key = `${input.value}|${a}|${lo}|${hi}`
+    if (accCache.key !== key) accCache = { key, result: accumulate(model.fn, a, lo, hi) }
+    const acc = accCache.result!
+    const x = accX.valueAsNumber
+    const info = accumulationLines(acc, model.fn, x)
+    const curves: Curve[] = acc.ok ? [{ fn: acc.at, id: `A:${key}`, color: c.area, width: 3 }] : []
+    const points = []
+    if (acc.ok && Number.isFinite(info.value) && Number.isFinite(info.slope)) {
+      const line = { slope: info.slope, intercept: info.value - info.slope * x }
+      curves.push({ fn: (t: number) => line.slope * t + line.intercept, line, color: c.f, width: 2, dashed: true })
+      points.push({ x, y: info.value, color: c.f })
+    }
+    drawGraph(accCanvas, curves, c.graph, points, view)
+    out.replaceChildren(...info.lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })))
+    accCanvas.setAttribute('aria-label', `Graph of the area function A. ${info.lines.join(' ')}`)
+    accX.setAttribute('aria-valuetext', `x = ${fmt(x)}`)
+  }
 
   function render(): void {
     const c = colors()
@@ -195,6 +260,7 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
       const ctx = canvas.getContext('2d')!
       paintRects(ctx, model.rects, view, w, h, c.area, c.area)
     }
+    showArea(model, view, c)
     q('#int-message').textContent = model.ok ? '' : model.message
     q('#int-sum').textContent = model.ok ? model.sumText : 'No sum: fix the message above.'
     q('#int-exact').textContent = model.ok ? model.exactText : ''
@@ -210,7 +276,7 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
     range.setAttribute('aria-valuetext', `${nBox.value} ${nBox.value === '1' ? 'rectangle' : 'rectangles'}`)
   }
 
-  for (const el of [input, aBox, bBox, rule]) el.addEventListener('input', render)
+  for (const el of [input, aBox, bBox, rule, accX]) el.addEventListener('input', render)
   rule.addEventListener('change', render)
   range.addEventListener('input', () => {
     nBox.value = range.value

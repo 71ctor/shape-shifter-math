@@ -1356,6 +1356,11 @@ a.button {
   outline-offset: 2px;
 }
 
+.graph-title {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
 #int-canvas:focus-visible,
 #learn-canvas:focus-visible {
   outline: 3px solid var(--focus);
