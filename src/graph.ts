@@ -9,6 +9,8 @@ export type Fn = (x: number) => number
 // One line to draw on the graph.
 export interface Curve {
   fn: Fn
+  id?: string // names the curve for the sample cache
+  line?: { slope: number; intercept: number } // a straight line, drawn without sampling (fn must match)
   color: string
   width: number
   dashed?: boolean
@@ -139,6 +141,13 @@ export function drawGraph(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0) // from here on we draw in CSS pixels
   if (w === 0 || h === 0) return // hidden screen: nothing to draw yet
 
+  paintBackdrop(ctx, w, h, colors, view)
+  for (const curve of curves) paintCurve(ctx, curve, w, h, view)
+  paintPoints(ctx, points, colors, view, w, h)
+}
+
+// Background, grid, axes and labels, in CSS pixels. Used by drawGraph and by the layered graph.
+export function paintBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, colors: GraphColors, view: View): void {
   // World to screen mapping for this view. Screen y grows downward, so y is flipped.
   const halfY = (view.half * h) / w
   const left = view.cx - view.half
@@ -174,10 +183,13 @@ export function drawGraph(
   for (const y of ticks(view.cy - halfY, top, step)) {
     if (y !== 0) ctx.fillText(formatTick(y, step), labelX, toY(y) + 4)
   }
+}
 
-  for (const curve of curves) drawCurve(ctx, curve, w, h, view)
-
-  // Dots: filled circles with a ring in the background colour, so they stand out.
+// Dots: filled circles with a ring in the background colour, so they stand out.
+export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colors: GraphColors, view: View, w: number, h: number): void {
+  const halfY = (view.half * h) / w
+  const toX = (x: number) => ((x - (view.cx - view.half)) / (2 * view.half)) * w
+  const toY = (y: number) => ((view.cy + halfY - y) / (2 * halfY)) * h
   for (const p of points) {
     ctx.beginPath()
     if (p.shape === 'square') ctx.rect(toX(p.x) - 7, toY(p.y) - 7, 14, 14)
@@ -231,19 +243,47 @@ export function curveSegments(fn: Fn, view: View, w: number, h: number): Array<A
   return segments
 }
 
+// The two end points of y = slope x + intercept across the canvas, in screen pixels. The line is
+// cut to three screen heights above and below the canvas, so a very steep line keeps its true slope.
+export function lineSegment(line: { slope: number; intercept: number }, view: View, w: number, h: number): Array<Array<[number, number]>> {
+  const halfY = (view.half * h) / w
+  const toX = (x: number) => ((x - (view.cx - view.half)) / (2 * view.half)) * w
+  const toY = (y: number) => ((view.cy + halfY - y) / (2 * halfY)) * h
+  let x1 = view.cx - view.half
+  let x2 = view.cx + view.half
+  const { slope, intercept } = line
+  if (!Number.isFinite(slope) || !Number.isFinite(intercept)) return []
+  if (slope !== 0) {
+    const xa = (view.cy - 3 * halfY - intercept) / slope
+    const xb = (view.cy + 3 * halfY - intercept) / slope
+    x1 = Math.max(x1, Math.min(xa, xb))
+    x2 = Math.min(x2, Math.max(xa, xb))
+    if (x1 > x2) return []
+  }
+  return [[[toX(x1), toY(slope * x1 + intercept)], [toX(x2), toY(slope * x2 + intercept)]]]
+}
+
 // A pole such as tan(x) at pi/2 flips sign with a jump taller than the canvas,
 // even when only one of the two samples is on screen.
 function poleBetween(y1: number, y2: number, sy1: number, sy2: number, h: number): boolean {
   return Math.sign(y1) * Math.sign(y2) < 0 && Math.abs(sy2 - sy1) > h
 }
 
-// Draws one function by sampling it at every screen pixel column.
-function drawCurve(ctx: CanvasRenderingContext2D, curve: Curve, w: number, h: number, view: View): void {
+// Draws one function by sampling it at every screen pixel column. `segments` can be passed in
+// when the caller has them cached; a straight `line` curve is drawn with two points.
+export function paintCurve(
+  ctx: CanvasRenderingContext2D,
+  curve: Curve,
+  w: number,
+  h: number,
+  view: View,
+  segments?: Array<Array<[number, number]>>,
+): void {
   ctx.strokeStyle = curve.color
   ctx.lineWidth = curve.width
   ctx.setLineDash(curve.dashed ? [6, 6] : [])
   ctx.beginPath()
-  for (const segment of curveSegments(curve.fn, view, w, h)) {
+  for (const segment of segments ?? (curve.line ? lineSegment(curve.line, view, w, h) : curveSegments(curve.fn, view, w, h))) {
     segment.forEach(([sx, sy], i) => (i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy)))
   }
   ctx.stroke()
