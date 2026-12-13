@@ -65,3 +65,11 @@ Files: `src/engine/integrate.ts` and `src/explorer/integration.ts`.
 * An exact value is shown only when an antiderivative is known: polynomials (also products that expand to one), and sin, cos or exp of a linear argument such as 2x + 1, plus sums and constant multiples of those. Anything else shows only the approximation.
 * If f is not finite at a sample point inside [a, b], a message is shown and no number. A pole that no sample point lands on exactly is not detected.
 * Improper integrals are not supported.
+
+## Learn view
+
+Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
+
+* Only the derivative lesson exists. The practice step asks the first exercise only.
+* The lesson has its own graph and state. It does not change the Explorer.
+* Answers are numbers. A fraction such as 1/2 is not accepted. The tolerance is 1e-6 of the slope (at least 1e-6).

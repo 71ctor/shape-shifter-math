@@ -1291,3 +1291,27 @@ a.button {
   min-height: 44px;
   min-width: 44px;
 }
+
+/* Learn view: step buttons and the practice form. */
+.learn-nav {
+  display: flex;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+
+.learn-nav .view-btn,
+.learn-practice .view-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.learn-practice {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+#learn-heading:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
