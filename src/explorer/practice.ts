@@ -8,6 +8,7 @@ import { compile, freeVariables } from '../lab/evaluate.ts'
 import { createExplorerState } from './state.ts'
 import { riemannSum, exactIntegral } from '../engine/integrate.ts'
 import { parseFunction } from '../engine/expression.ts'
+import { limitAt } from '../engine/limits.ts'
 
 export const ANSWER_TOLERANCE = 1e-6 // relative to the slope, at least 1e-6 absolute
 export const MIN_ROUNDED_DECIMALS = 3 // a typed decimal with at least this many places may be a rounded answer
@@ -37,6 +38,15 @@ export type Expected = { kind: 'slope'; slope: number } | { kind: 'value'; value
 
 // What the engine says about the exercise: a slope, or that there is no slope (a corner, a jump, a gap).
 export function expectedOf(exercise: Exercise): Expected {
+  if (exercise.kind === 'limit') {
+    const f = parseFunction(exercise.expression)
+    if (!f.ok) return { kind: 'none', reason: f.message }
+    const r = limitAt(f.fn, exercise.a)
+    // The estimate is rounded to 6 decimals, well inside what the sampling can tell.
+    if (r.value !== null) return { kind: 'value', value: Number(r.value.toFixed(6)), label: 'limit' }
+    const why = { jump: 'The two sides disagree.', infinite: 'The values grow without bound.', 'one-sided': 'Only one side has values.' }
+    return { kind: 'none', reason: why[r.status as keyof typeof why] ?? 'The values do not settle.' }
+  }
   if (exercise.kind === 'area') {
     // Area exercises: the sum comes from riemannSum, the exact area from the antiderivative.
     const f = parseFunction(exercise.expression)
@@ -77,7 +87,7 @@ export function checkAnswer(concept: Concept, exerciseIndex: number, typed: stri
     ok: true,
     correct,
     expected: slope,
-    message: correct ? `Correct. The engine finds the same ${what}.` : `Not quite. ${exercise.hint}`,
+    message: correct ? (expected.kind === 'value' && expected.label === 'limit' ? 'Correct. The engine finds about the same limit.' : `Correct. The engine finds the same ${what}.`) : `Not quite. ${exercise.hint}`,
   }
 }
 
@@ -92,8 +102,8 @@ export function checkNoSlope(concept: Concept, exerciseIndex: number): Answer {
 export function revealText(concept: Concept, exerciseIndex: number): string {
   const e = expectedOf(concept.exercises[exerciseIndex])
   if (e.kind === 'slope') return `The slope is ${Number(e.slope.toPrecision(6))}.`
-  if (e.kind === 'value') return `The ${e.label} is ${Number(e.value.toPrecision(6))}.`
-  return `There is no slope here. ${e.reason}`
+  if (e.kind === 'value') return `The ${e.label} is ${e.label === 'limit' ? 'about ' : ''}${Number(e.value.toPrecision(6))}.`
+  return `There is no ${concept.exercises[exerciseIndex].kind === 'limit' ? 'limit' : 'slope'} here. ${e.reason}`
 }
 
 // ---------------------------------------------------------------------------

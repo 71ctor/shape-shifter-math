@@ -47,7 +47,15 @@ export interface AreaVisualisation {
   rule: Rule
 }
 
-export type VisualisationConfig = SlopeVisualisation | AreaVisualisation
+// A lesson about limits: two markers on each side of the point a.
+export interface LimitVisualisation {
+  kind: 'limit'
+  expression: string
+  xRange: [number, number]
+  a: number
+}
+
+export type VisualisationConfig = SlopeVisualisation | AreaVisualisation | LimitVisualisation
 
 export interface InteractiveParameter {
   name: string
@@ -80,7 +88,16 @@ export interface AreaExample {
   sum: number // the approximate sum the example states
 }
 
-export type WorkedExample = SlopeExample | AreaExample
+export interface LimitExample {
+  kind: 'limit'
+  title: string
+  expression: string
+  a: number
+  steps: string[]
+  limit: number // the limit the example states
+}
+
+export type WorkedExample = SlopeExample | AreaExample | LimitExample
 
 export interface SlopeExercise {
   kind?: 'slope'
@@ -106,7 +123,18 @@ export interface AreaExercise {
   hint: string
 }
 
-export type Exercise = SlopeExercise | AreaExercise
+// Asks for the limit at a. The engine (limits.ts) works it out, numerically.
+export interface LimitExercise {
+  kind: 'limit'
+  prompt: string
+  expression: string
+  a: number
+  answer: number // the limit (0 when noLimit is true)
+  hint: string
+  noLimit?: boolean // the sides disagree or grow without bound: the answer is the "No limit here" button
+}
+
+export type Exercise = SlopeExercise | AreaExercise | LimitExercise
 
 export interface Application {
   title: string
@@ -188,6 +216,8 @@ export function validateConcept(input: unknown, knownIds: readonly string[] = CA
   const validRange = (r: unknown) => Array.isArray(r) && r.length === 2 && isNumber(r[0]) && isNumber(r[1]) && (r[0] as number) < (r[1] as number)
   if (isObject(v) && v.kind === 'riemann-sum') {
     need(isString(v.expression) && validRange(v.xRange) && validArea(v), 'visualisation (riemann-sum) needs expression, a valid xRange, a below b, a whole n from 1 to 1000 and a rule.')
+  } else if (isObject(v) && v.kind === 'limit') {
+    need(isString(v.expression) && validRange(v.xRange) && isNumber(v.a), 'visualisation (limit) needs expression, a valid xRange and a.')
   } else {
     need(
       isObject(v) && v.kind === 'function-and-derivative' && isString(v.expression) && validRange(v.xRange) &&
@@ -205,16 +235,18 @@ export function validateConcept(input: unknown, knownIds: readonly string[] = CA
   need(
     Array.isArray(c.workedExamples) && c.workedExamples.length >= 1 &&
       c.workedExamples.every((e) => isObject(e) && isString(e.title) && isString(e.expression) && isStringList(e.steps) &&
-        (e.kind === 'area' ? validArea(e) && isNumber(e.sum) : isNumber(e.x0) && isNumber(e.slope) && isString(e.line))),
-    'workedExamples need at least one example: slope examples with x0, slope and line, area examples with a, b, n, rule and sum.',
+        (e.kind === 'area' ? validArea(e) && isNumber(e.sum) : e.kind === 'limit' ? isNumber(e.a) && isNumber(e.limit) : isNumber(e.x0) && isNumber(e.slope) && isString(e.line))),
+    'workedExamples need at least one example: slope examples with x0, slope and line, area examples with a, b, n, rule and sum, limit examples with a and limit.',
   )
   need(
     Array.isArray(c.exercises) && c.exercises.length >= 1 &&
       c.exercises.every((e) => isObject(e) && isString(e.prompt) && isString(e.expression) && isNumber(e.answer) && isString(e.hint) &&
         (e.kind === 'area'
           ? validArea(e) && (e.ask === 'sum' || e.ask === 'exact')
-          : isNumber(e.x0) && (e.noSlope === undefined || typeof e.noSlope === 'boolean'))),
-    'exercises need at least one exercise: slope exercises with x0, area exercises with a, b, n, rule and ask.',
+          : e.kind === 'limit'
+            ? isNumber(e.a) && (e.noLimit === undefined || typeof e.noLimit === 'boolean')
+            : isNumber(e.x0) && (e.noSlope === undefined || typeof e.noSlope === 'boolean'))),
+    'exercises need at least one exercise: slope exercises with x0, area exercises with a, b, n, rule and ask, limit exercises with a.',
   )
   need(Array.isArray(c.applications) && c.applications.length >= 1 && c.applications.every((a) => isObject(a) && isString(a.title) && isString(a.text)), 'applications need at least one entry with title and text.')
 

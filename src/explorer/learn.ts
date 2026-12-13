@@ -10,14 +10,18 @@ import { storage } from '../storage.ts'
 import { startPractice, submit, reveal, next, score, scoreLine, NO_SLOPE, MAX_TRIES, type PracticeState } from './practice.ts'
 import { describeStep } from './announce.ts'
 import { integrationModel, paintRects } from './integration.ts'
+import { parseFunction } from '../engine/expression.ts'
+import { limitAt, describeLimit } from '../engine/limits.ts'
 import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
 
 // What the graph shows on one step: a point and tangent (slope lessons) or rectangles (area lessons).
 export type Scene =
   | { kind: 'slope'; expression: string; x: number }
   | { kind: 'area'; expression: string; a: number; b: number; n: number; rule: Rule }
+  | { kind: 'limit'; expression: string; a: number }
 
 export function sceneOfExercise(e: Exercise): Scene {
+  if (e.kind === 'limit') return { kind: 'limit', expression: e.expression, a: e.a }
   return e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : { kind: 'slope', expression: e.expression, x: e.x0 }
 }
 
@@ -35,7 +39,7 @@ export function lessonSteps(concept: Concept): LessonStep[] {
   const v = concept.visualisation
   const base: Scene = v.kind === 'riemann-sum'
     ? { kind: 'area', expression: v.expression, a: v.a, b: v.b, n: v.n, rule: v.rule }
-    : { kind: 'slope', expression: v.expression, x: v.selectedX }
+    : v.kind === 'limit' ? { kind: 'limit', expression: v.expression, a: v.a } : { kind: 'slope', expression: v.expression, x: v.selectedX }
   return STEP_KEYS.map((key) => {
     const step = concept.explanation[key]
     let scene = base
@@ -47,7 +51,7 @@ export function lessonSteps(concept: Concept): LessonStep[] {
     }
     if (key === 'workedExample') {
       const e = concept.workedExamples[0]
-      scene = e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : { kind: 'slope', expression: e.expression, x: e.x0 }
+      scene = e.kind === 'area' ? { kind: 'area', expression: e.expression, a: e.a, b: e.b, n: e.n, rule: e.rule } : e.kind === 'limit' ? { kind: 'limit', expression: e.expression, a: e.a } : { kind: 'slope', expression: e.expression, x: e.x0 }
       extras.push(e.title, ...e.steps)
     }
     if (key === 'application') extras.push(...concept.applications.map((a) => `${a.title}: ${a.text}`))
@@ -73,6 +77,7 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
   let steps = lessonSteps(concept)
   let index = 0
   let area: Extract<Scene, { kind: 'area' }> | null = null
+  let limit: Extract<Scene, { kind: 'limit' }> | null = null
   const store: ExplorerStore = createExplorerState(steps[0].scene.expression)
 
   root.innerHTML = `
@@ -137,7 +142,9 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     input.disabled = answered || done
     for (const id of ['#learn-check', '#learn-noslope', '#learn-reveal']) q<HTMLButtonElement>(id).disabled = answered || done
     q('#learn-practice-buttons').hidden = done
-    q<HTMLButtonElement>('#learn-noslope').hidden = e.kind === 'area'
+    const noButton = q<HTMLButtonElement>('#learn-noslope')
+    noButton.hidden = e.kind === 'area'
+    noButton.textContent = e.kind === 'limit' ? 'No limit here' : 'No slope here'
     input.hidden = done
     q('#learn-prompt').hidden = done
     q('#learn-feedback').textContent = round.feedback
@@ -170,10 +177,9 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
 
   function setScene(scene: Scene): void {
     store.setExpression(scene.expression)
-    if (scene.kind === 'slope') {
-      area = null
-      store.setSelectedX(scene.x)
-    } else area = scene
+    area = scene.kind === 'area' ? scene : null
+    limit = scene.kind === 'limit' ? scene : null
+    if (scene.kind === 'slope') store.setSelectedX(scene.x)
   }
 
   function show(i: number, moveFocus: boolean): void {
@@ -212,8 +218,26 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     canvas.setAttribute('aria-label', model.ok ? model.description : 'Graph for this step')
   }
 
+  // The curve near a, a square marker one step to each side, and a ring where the sides agree but f has no value.
+  function renderLimit(l: Extract<Scene, { kind: 'limit' }>): void {
+    const c = colors()
+    const f = parseFunction(l.expression)
+    if (!f.ok) return
+    const r = limitAt(f.fn, l.a)
+    const lines = describeLimit(r, l.a)
+    const view = { cx: l.a, cy: 0, half: 4 }
+    const points: Point[] = [l.a - 0.5, l.a + 0.5].filter((x) => Number.isFinite(f.fn(x))).map((x) => ({ x, y: f.fn(x), color: c.tangent, shape: 'square', small: true }))
+    if ((r.status === 'hole' || r.status === 'differs') && r.value !== null) points.push({ x: l.a, y: r.value, color: c.tangent, hollow: true, label: 'hole' })
+    q('#learn-f').textContent = `f(x) = ${l.expression}, near x = ${l.a}`
+    q('#learn-slope').textContent = lines[0]
+    q('#learn-tangent').textContent = lines.slice(1).join(' ')
+    drawGraph(canvas, [{ fn: f.fn, color: c.f, width: 3 }], c.graph, points, view)
+    canvas.setAttribute('aria-label', `Graph of f(x) = ${l.expression}. ${lines.join(' ')}`)
+  }
+
   function render(): void {
     if (area) return renderArea(area)
+    if (limit) return renderLimit(limit)
     const s = store.getState()
     const m = viewModel(s, 'slope')
     const spec = drawSpec(s)
