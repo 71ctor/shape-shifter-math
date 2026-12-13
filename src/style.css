@@ -927,10 +927,10 @@ a.button {
   border-top: 3px solid var(--curve-target);
 }
 
-/* Drag sideways on the graph to move the point; up and down still scrolls the page. */
+/* Drag the point to move it. Dragging the rest of the graph pans it. */
 #slope-graph {
   touch-action: pan-y;
-  cursor: ew-resize;
+  cursor: crosshair;
 }
 
 .tip {
@@ -1308,6 +1308,7 @@ a.button {
   margin: -16px 0 0 -16px;
   border-radius: 50%;
   touch-action: none;
+  pointer-events: none; /* a press on the point reaches the graph, which decides between dragging the point and panning */
 }
 
 .explorer-handle:focus-visible {
@@ -1317,7 +1318,7 @@ a.button {
 
 #explorer-top,
 #explorer-bottom {
-  cursor: ew-resize;
+  cursor: crosshair;
 }
 
 .explorer-related {
@@ -1439,7 +1440,7 @@ a.button {
   outline-offset: 2px;
 }
 
-/* Right-button drag pans every graph, so the browser menu is off there. */
+/* Dragging pans every graph. */
 canvas.panning {
   cursor: grabbing;
 }
@@ -1648,4 +1649,45 @@ html.graph-expanded-open { overflow: hidden; }
 }
 #main:focus {
   outline: none;
+}
+
+/* Hover and kept points on a graph (graph-inspect.ts). */
+.graph-inspect {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.gi-dot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  border: 2px solid var(--card, #fff);
+  box-shadow: 0 0 0 1px var(--ink, #111);
+}
+.gi-hover.gi-dot {
+  opacity: 0.85;
+}
+.gi-tip {
+  position: absolute;
+  transform: translate(8px, -140%);
+  padding: 0.1rem 0.45rem;
+  border: 2px solid var(--ink, #111);
+  border-radius: 0.4rem;
+  background: var(--card, #fff);
+  color: var(--ink, #111);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gi-tip.gi-left {
+  transform: translate(calc(-100% - 8px), -140%);
+}
+.gi-tip.gi-below {
+  transform: translate(8px, 60%);
+}
+.gi-tip.gi-left.gi-below {
+  transform: translate(calc(-100% - 8px), 60%);
 }

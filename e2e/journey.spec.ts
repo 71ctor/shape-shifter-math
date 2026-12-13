@@ -116,3 +116,94 @@ test('the skip link is the first tab stop and moves focus to the page without ch
   await expect(page.locator('#main')).toBeFocused()
   expect(new URL(page.url()).hash).toMatch(/^#explorer/)
 })
+
+test.describe('Graph pointer: pan, hover, keep, drag the point', () => {
+  test.skip(({ isMobile }) => isMobile, 'mouse only')
+  const open = async (page: Page) => {
+    await page.goto('/#explorer')
+    await type(page, 'x^2')
+    await expect(page.locator('#explorer-d-plain')).toHaveText(/2\s*\*?\s*x/)
+    await page.locator('#explorer-x').fill('1')
+    await page.locator('#explorer-x').blur()
+  }
+  // The screen position of a point on the top graph, read from the page's own view.
+  const screenOf = async (page: Page, x: number, y: number) => {
+    const box = (await page.locator('#explorer-top').boundingBox())!
+    // The default view is centred on 0 and shows 10 units each way across the width.
+    return { x: box.x + box.width / 2 + (x / 10) * (box.width / 2), y: box.y + box.height / 2 - (y / 10) * (box.width / 2) }
+  }
+
+  test('hovering the curve shows its coordinates, and the label follows the curve', async ({ page }) => {
+    await open(page)
+    const p = await screenOf(page, 2.5, 6.25)
+    await page.mouse.move(p.x, p.y + 3)
+    const tip = page.locator('#explorer-top ~ .graph-inspect .gi-hover.gi-tip')
+    await expect(tip).toBeVisible()
+    const text = (await tip.textContent())!.replace('−', '-')
+    const m = text.match(/\(([-\d.]+), ([-\d.]+)\)/)!
+    expect(Number(m[2])).toBeCloseTo(Number(m[1]) ** 2, 1) // y is on the curve
+    await page.mouse.move(p.x, p.y - 120)
+    await expect(tip).toBeHidden()
+  })
+
+  test('a click keeps the point, a second click or Escape removes it', async ({ page }) => {
+    await open(page)
+    const p = await screenOf(page, -2.5, 6.25)
+    await page.mouse.click(p.x, p.y)
+    const kept = page.locator('#explorer-top ~ .graph-inspect .gi-stuck.gi-tip')
+    await expect(kept).toHaveCount(1)
+    await page.mouse.move(p.x + 100, p.y + 200)
+    await expect(kept).toBeVisible()
+    await page.mouse.click(p.x, p.y)
+    await expect(kept).toHaveCount(0)
+    await page.mouse.click(p.x, p.y)
+    await expect(kept).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(kept).toHaveCount(0)
+  })
+
+  test('dragging empty space with the left button pans, and the point stays where it was', async ({ page }) => {
+    await open(page)
+    const before = await page.locator('#explorer-slope').textContent()
+    const a = await screenOf(page, -6, -6)
+    const range = page.locator('#explorer-view .view-range')
+    const was = await range.textContent()
+    await page.mouse.move(a.x, a.y)
+    await page.mouse.down()
+    await page.mouse.move(a.x + 80, a.y + 40, { steps: 6 })
+    await page.mouse.up()
+    expect(await range.textContent()).not.toBe(was)
+    expect(await page.locator('#explorer-slope').textContent()).toBe(before)
+  })
+
+  test('dragging the point itself moves it along the curve', async ({ page }) => {
+    await open(page)
+    const from = await screenOf(page, 1, 1)
+    const to = await screenOf(page, 2, 4)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 6 })
+    await page.mouse.up()
+    await expect(page.locator('#explorer-slope')).toContainText('4')
+  })
+
+  test('a double click moves the point to that x', async ({ page }) => {
+    await open(page)
+    const p = await screenOf(page, -2, 0)
+    await page.mouse.dblclick(p.x, p.y)
+    await expect(page.locator('#explorer-slope')).toContainText(/[-−]4/)
+  })
+})
+
+test('on a phone a tap on the curve keeps its coordinates', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only')
+  await page.goto('/#explorer')
+  await type(page, 'x^2')
+  await expect(page.locator('#explorer-d-plain')).toHaveText(/2\s*\*?\s*x/)
+  const box = (await page.locator('#explorer-top').boundingBox())!
+  await page.locator('#explorer-top').scrollIntoViewIfNeeded()
+  const b2 = (await page.locator('#explorer-top').boundingBox())!
+  void box
+  await page.touchscreen.tap(b2.x + b2.width / 2 + (-2.5 / 10) * (b2.width / 2), b2.y + b2.height / 2 - (6.25 / 10) * (b2.width / 2))
+  await expect(page.locator('#explorer-top ~ .graph-inspect .gi-stuck.gi-tip')).toHaveCount(1)
+})

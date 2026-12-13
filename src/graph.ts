@@ -150,6 +150,7 @@ export function drawGraph(
   paintBackdrop(ctx, w, h, colors, view)
   for (const curve of curves) paintCurve(ctx, curve, w, h, view)
   paintPoints(ctx, points, colors, view, w, h)
+  canvas.dispatchEvent(new Event('graphdrawn'))
 }
 
 // Background, grid, axes and labels, in CSS pixels. Used by drawGraph and by the layered graph.
@@ -393,53 +394,74 @@ function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number,
 }
 
 // ---------------------------------------------------------------------------
-// View controls: zoom buttons, mouse wheel, right-button drag to pan, and keys.
+// View controls: zoom buttons, mouse wheel, drag to pan, and keys.
 
 const ZOOM_STEP = 1.25
 
-// Right-button drag pans a graph. The browser menu is turned off on the canvas so the drag is not
-// interrupted. Left button and touch are left alone, so moving a point still works.
+// Dragging with the left mouse button or one finger pans a graph, like most graphing tools. A press that
+// does not move (a tap or click) is passed to `onTap`. `claim` lets a page keep a press for itself, for
+// example a press on the selected point, which drags the point and does not pan.
 // `get` and `set` read and write the view. `xOnly` keeps the vertical position (for linked graphs).
-export function attachRightPan(
+export interface PanHooks {
+  claim?: (event: PointerEvent) => boolean
+  onTap?: (event: PointerEvent) => void
+  onDouble?: (event: MouseEvent) => void
+  onEnd?: (moved: boolean) => void
+}
+const TAP_SLOP = 4 // pixels a press may move and still count as a tap
+
+export function attachPan(
   canvas: HTMLCanvasElement,
   get: () => View,
   set: (v: View) => void,
   xOnly = false,
+  hooks: PanHooks = {},
 ): void {
   let last: { x: number; y: number } | null = null
-  canvas.addEventListener('contextmenu', (event) => event.preventDefault())
+  let origin = { x: 0, y: 0 }
+  let moved = false
+  canvas.style.touchAction = 'none' // a finger on the graph pans the graph, not the page
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'mouse' || event.button !== 2) return
-    last = { x: event.clientX, y: event.clientY }
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (!event.isPrimary || hooks.claim?.(event)) return
+    last = origin = { x: event.clientX, y: event.clientY }
+    moved = false
     canvas.setPointerCapture(event.pointerId)
-    canvas.classList.add('panning')
   })
   canvas.addEventListener('pointermove', (event) => {
     if (!last) return
+    if (!moved && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < TAP_SLOP) return
+    moved = true
+    canvas.classList.add('panning')
     const view = get()
     const box = canvas.getBoundingClientRect()
     const perPixel = (2 * view.half) / box.width
     set(panView(view, -(event.clientX - last.x) * perPixel, xOnly ? 0 : (event.clientY - last.y) * perPixel))
     last = { x: event.clientX, y: event.clientY }
   })
-  const stop = () => {
+  const stop = (event: PointerEvent) => {
+    if (!last) return
+    const wasMoved = moved
     last = null
+    moved = false
     canvas.classList.remove('panning')
+    if (event.type === 'pointerup' && !wasMoved) hooks.onTap?.(event)
+    hooks.onEnd?.(wasMoved)
   }
   canvas.addEventListener('pointerup', stop)
   canvas.addEventListener('pointercancel', stop)
+  if (hooks.onDouble) canvas.addEventListener('dblclick', hooks.onDouble)
 }
 
-
 // Adds Zoom in, Zoom out and Reset view buttons into `bar`, and wheel and key
-// handling on the canvas. Only the right mouse button pans (also on `linked` canvases that share
-// the x range), because the left button moves the selected point. It also adds an Expand button.
+// handling on the canvas. Dragging pans (also on `linked` canvases that share the x range). It also
+// adds an Expand button. `hooks` and `linkedHooks` let a page react to taps and claim presses.
 // `onChange` runs after every change, so the page can redraw.
 export function attachViewControls(
   canvas: HTMLCanvasElement,
   bar: HTMLElement,
   onChange: () => void,
-  options: { linked?: HTMLCanvasElement[] } = {},
+  options: { linked?: HTMLCanvasElement[]; hooks?: PanHooks; linkedHooks?: PanHooks[] } = {},
 ): { view: () => View; setView: (v: View) => void } {
   let view = DEFAULT_VIEW
 
@@ -479,10 +501,9 @@ export function attachViewControls(
     { passive: false },
   )
 
-  // Right-drag pans every graph. The linked canvases (the derivative graph) move the x range only.
-  attachRightPan(canvas, () => view, (v) => set(v, false))
-  for (const other of options.linked ?? []) attachRightPan(other, () => view, (v) => set(v, false), true)
-  canvas.addEventListener('pointerup', (e) => { if (e.button === 2) caption() })
+  // Drag pans every graph. The linked canvases (the derivative graph) move the x range only.
+  attachPan(canvas, () => view, (v) => set(v, false), false, { ...options.hooks, onEnd: (moved) => { if (moved) caption() } })
+  ;(options.linked ?? []).forEach((other, i) => attachPan(other, () => view, (v) => set(v, false), true, options.linkedHooks?.[i]))
 
   // Keys when the graph has focus: arrows move the view, + and − zoom, 0 resets.
   canvas.tabIndex = 0

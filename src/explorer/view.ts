@@ -3,6 +3,7 @@
 // only draws and listens. The drawing itself is done by the helpers in ../graph.ts.
 import { attachSuperscriptTyping } from '../lab/superscript.ts'
 import { attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
+import { attachInspector, type InspectCurve } from '../graph-inspect.ts'
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
 import type { ShareState } from './share.ts'
@@ -72,7 +73,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       </div>
         <section class="panel ex-read" aria-labelledby="explorer-read-title">
           <h3 id="explorer-read-title" class="explorer-h">At the selected point</h3>
-          <label class="explorer-label" for="explorer-x">x (type a value, or click a graph)</label>
+          <label class="explorer-label" for="explorer-x">x (type a value, or drag the point)</label>
           <input id="explorer-x" class="explorer-input" type="number" step="any" min="${-X_LIMIT}" max="${X_LIMIT}" />
           <div class="play-row" role="group" aria-label="Animate the selected point">
             <button type="button" id="explorer-play" class="view-btn" aria-pressed="false">Play</button>
@@ -211,11 +212,39 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   const hBox = q<HTMLInputElement>('#explorer-h')
 
   // Zoom, pan and keys act on the top graph. The bottom graph uses the same x range.
-  const controls = attachViewControls(top, q('#explorer-view'), () => {
+  // The selected point on each graph, in maths units. A press on it drags the point. A press anywhere else
+  // pans the graph, and a tap on a curve keeps its coordinates (see graph-inspect.ts).
+  let topMarker: { x: number; y: number } | null = null
+  let bottomMarker: { x: number; y: number } | null = null
+  let topInspect: InspectCurve[] = []
+  let bottomInspect: InspectCurve[] = []
+  let controls: ReturnType<typeof attachViewControls>
+  const bottomView = () => ({ cx: controls.view().cx, cy: 0, half: controls.view().half })
+  const nearMarker = (canvas: HTMLCanvasElement, event: PointerEvent): boolean => {
+    const marker = canvas === top ? topMarker : canvas === bottom ? bottomMarker : null
+    if (!marker) return false
+    const box = canvas.getBoundingClientRect()
+    const p = worldToScreen(canvas === top ? controls.view() : bottomView(), marker.x, marker.y, box.width, box.height)
+    const reach = event.pointerType === 'mouse' ? 14 : 26
+    return Math.hypot(p.x - (event.clientX - box.left), p.y - (event.clientY - box.top)) <= reach
+  }
+  const moveToPointer = (canvas: HTMLCanvasElement, event: MouseEvent) => {
+    const box = canvas.getBoundingClientRect()
+    store.setSelectedX(pointerToX(controls.view(), event.clientX - box.left, box.width))
+  }
+  const topKeep = { current: null as null | ReturnType<typeof attachInspector> }
+  const bottomKeep = { current: null as null | ReturnType<typeof attachInspector> }
+  controls = attachViewControls(top, q('#explorer-view'), () => {
     render()
     const v = controls.view()
     store.setView({ xMin: v.cx - v.half, xMax: v.cx + v.half, yMin: v.cy - v.half, yMax: v.cy + v.half })
-  }, { linked: [bottom, secondCanvas] })
+  }, {
+    linked: [bottom, secondCanvas],
+    hooks: { claim: (e) => nearMarker(top, e), onTap: (e) => { topKeep.current?.stick(e) }, onDouble: (e) => { pause(); moveToPointer(top, e) } },
+    linkedHooks: [{ claim: (e) => nearMarker(bottom, e), onTap: (e) => { bottomKeep.current?.stick(e) }, onDouble: (e) => { pause(); moveToPointer(bottom, e) } }],
+  })
+  topKeep.current = attachInspector(top, () => controls.view(), () => topInspect)
+  bottomKeep.current = attachInspector(bottom, bottomView, () => bottomInspect)
   bottom.tabIndex = 0
   const handle = q<HTMLElement>('#explorer-handle')
   skipLink(root, () => handle)
@@ -423,6 +452,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     }
     q('#explorer-domain').textContent = domain ? domainSentence(domain) : ''
     const marks = domain ? { bands: domain.gaps, vertical: domain.poles, horizontal: domain.horizontal, color: c.graph.axis } : undefined
+    topMarker = spec.top.point
+    topInspect = [{ id: 'f(x)', fn: spec.top.curve, color: c.f }]
+    if (ghost) topInspect.push({ id: 'base', fn: ghost, color: c.graph.label })
     topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}|g:${g.text}|t:${taylorKey}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view, marks })
     placeHandle(spec.top.point, view)
 
@@ -432,6 +464,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       bottomCurves.push({ fn: g.derivativeFn, color: c.tangent, width: 2, dashed: true })
       if (Number.isFinite(gv.gSlope)) bottomPoints.push({ x: s.selectedX, y: gv.gSlope, color: c.tangent, shape: 'triangle' })
     }
+    bottomMarker = spec.bottom.marker
+    bottomInspect = spec.bottom.curve ? [{ id: "f′(x)", fn: spec.bottom.curve, color: c.derivative }] : []
     bottomGraph.draw({
       key: `d:${s.derivativeText || s.derivativeError}|g:${g.derivativeFn ? g.text : ''}`,
       curves: bottomCurves,
@@ -557,7 +591,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       store.setSelectedX(pointerToX(controls.view(), event.clientX - box.left, box.width))
     }
     canvas.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return // right button pans the graph
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      if (!nearMarker(canvas, event)) return // anywhere else the press pans the graph
       pause()
       dragging = true
       startX = store.getState().selectedX
