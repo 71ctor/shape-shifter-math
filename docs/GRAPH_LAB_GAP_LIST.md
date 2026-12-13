@@ -12,7 +12,9 @@ This list compares our graphs with the general feature ideas of mainstream onlin
 | Zeros, highest and lowest points, y intercept, crossings between curves (listed in text) | Graph Lab |
 | Zoom buttons, wheel zoom, drag to pan, keys, reset view, expand to full window | every graph |
 | Hover a curve to read its coordinates | Explorer, Slope, Graph Lab |
-| Click a curve to keep a labelled point (click again or Escape to remove) | Explorer, Slope |
+| Click a curve to keep a labelled point (click again or Escape to remove) | Explorer, Slope, Graph Lab |
+| Fit view button that frames the interesting part of the curves | Graph Lab |
+| Copy a link that holds the formulas, colours and sliders | Graph Lab |
 | Tangent line, derivative graph, second derivative, Taylor, secant | Explorer |
 | Share link that keeps the function and the point | Explorer |
 | Light and dark theme, keyboard use, screen reader text | whole site |
@@ -21,9 +23,9 @@ This list compares our graphs with the general feature ideas of mainstream onlin
 
 Each item fits the brief (visual maths for learners) and is built as its own small pull request.
 
-1. **Keep points on the Graph Lab graph.** Reuse the same hover and keep behaviour, with key points (zeros, extremes, crossings) snapping first.
-2. **Zoom to fit.** One button that frames all visible curves and their key points.
-3. **Share link for the Graph Lab.** Put the formulas and slider values in the link so a teacher can send a prepared graph. No accounts needed.
+1. ~~Keep points on the Graph Lab graph.~~ Done.
+2. ~~Zoom to fit.~~ Done.
+3. ~~Share link for the Graph Lab.~~ Done.
 4. **Derivative rows.** Let a row say "derivative of f" so learners see f and f′ in one list, with the engine's exact derivative.
 5. **Table of values.** A small table beside a formula, with a step size, and a click on a row marks the point on the graph.
 6. **Points and labels.** A row such as (2, 3) draws a point with a label.

@@ -11,6 +11,7 @@ import { loadLab, saveLab, newRow, MAX_ROWS, MAX_CHARS, type LabState, type LabR
 import { PALETTE } from './palette.ts'
 import { storage } from '../storage.ts'
 import { fitView } from './fit.ts'
+import { encodeLab, decodeLab, isLabLink } from './share.ts'
 import { attachInspector } from '../graph-inspect.ts'
 
 const SAVE_DELAY = 300 // ms after the last edit
@@ -34,6 +35,7 @@ export function createGraphLab(
         <button type="button" id="lab-add" class="primary">Add formula</button>
         <button type="button" id="lab-keypad-toggle" aria-expanded="false" aria-controls="lab-keypad">Keypad</button>
         <button type="button" id="lab-fit">Fit view</button>
+        <button type="button" id="lab-share">Copy link</button>
         <button type="button" id="lab-clear">Clear all</button>
       </div>
       <div id="lab-keypad" class="lab-keypad" role="group" aria-label="Maths keypad" hidden></div>
@@ -448,6 +450,33 @@ export function createGraphLab(
     addRowAfter(state.rows.length - 1)
   })
 
+  // Copy link: the formulas and sliders as a page link. The text is also shown, so it can be copied by hand.
+  root.querySelector('#lab-share')!.addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}#${encodeLab(state)}`
+    try {
+      await navigator.clipboard.writeText(url)
+      summary.textContent = 'Link copied. Anyone who opens it gets these formulas and sliders.'
+    } catch {
+      summary.textContent = `Copy this link: ${url}`
+    }
+  })
+
+  // Opening a link replaces the formulas, once. The address is then tidied to plain #lab.
+  function applyLink(): void {
+    if (!isLabLink(location.hash)) return
+    const next = decodeLab(location.hash)
+    history.replaceState(null, '', '#lab')
+    if (!next) {
+      summary.textContent = 'That link could not be read, so your own formulas are still here.'
+      return
+    }
+    state = next
+    marker = null
+    renderRows()
+    afterChange()
+    scheduleKeyPoints()
+  }
+
   root.querySelector('#lab-fit')!.addEventListener('click', () => {
     const fns = visibleCurves().map((c) => c.fn)
     const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
@@ -555,6 +584,7 @@ export function createGraphLab(
   return {
     // Redraw (after a resize or a theme change, or when the tab opens).
     render(): void {
+      applyLink()
       state.rows.forEach((row, i) => {
         const li = rowsEl.children[i] as HTMLLIElement | undefined
         if (li) showRowState(li, row)
