@@ -132,6 +132,13 @@ npm test
 npm run build
 ```
 
+Browser tests (Playwright) run the real page on a laptop and a phone sized screen. Install the browser once, then run them.
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+```
+
 ## Security
 
 - **The key stays on the server.** `GEMINI_API_KEY` is only read inside `api/hint.ts`. The browser never sees it. Also, `.env` is in `.gitignore`. Error logs show the error text but never the key.
