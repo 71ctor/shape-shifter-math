@@ -78,12 +78,6 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <button type="button" id="explorer-play" class="view-btn" aria-pressed="false">Play</button>
             <button type="button" id="explorer-pause" class="view-btn">Pause</button>
             <button type="button" id="explorer-play-reset" class="view-btn">Reset point</button>
-            <label for="explorer-speed">Speed</label>
-            <select id="explorer-speed" class="explorer-select">
-              <option value="slow">Slow</option>
-              <option value="medium" selected>Medium</option>
-              <option value="fast">Fast</option>
-            </select>
           </div>
           <dl class="explorer-readout">
             <div><dt>f(x)</dt><dd id="explorer-fx"></dd></div>
@@ -118,6 +112,14 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <p id="explorer-g-error" class="explorer-error" aria-live="polite"></p>
           </div>
         </section>
+          <div class="more-speed">
+            <label for="explorer-speed">Speed</label>
+            <select id="explorer-speed" class="explorer-select">
+              <option value="slow">Slow</option>
+              <option value="medium" selected>Medium</option>
+              <option value="fast">Fast</option>
+            </select>
+          </div>
           <div class="more-style">
           <label class="explorer-label" for="explorer-level">Explanation style</label>
           <select id="explorer-level" class="explorer-select">
