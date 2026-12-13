@@ -76,6 +76,10 @@ export function createExpressionInput(
     input.value = text
     run()
   }
+  // Escape in the box goes back to the last function that was valid.
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && last) set(last.text)
+  })
   set(initial)
   return { set, current: () => last }
 }

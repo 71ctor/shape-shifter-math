@@ -10,6 +10,7 @@ import { CONCEPTS, getConcept } from '../content/index.ts'
 import { DEFAULT_X } from './pointer.ts'
 import type { Level } from '../engine/explain.ts'
 import { createParamControls } from './params.ts'
+import { skipLink } from './skip.ts'
 import { parseFunction } from '../engine/expression.ts'
 import { pointerToX, nextX, visibleRange } from './pointer.ts'
 import { worldToScreen } from '../graph.ts'
@@ -92,6 +93,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   }, { pan: false })
   bottom.tabIndex = 0
   const handle = q<HTMLElement>('#explorer-handle')
+  skipLink(root, () => handle)
   // Each graph keeps its backdrop and curve in an offscreen layer: moving the point only
   // redraws the tangent, the point and the marker on top of it.
   const topGraph = createLayeredGraph(top)
@@ -166,17 +168,33 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   // Only setSelectedX is called, so the derivative is never recomputed while dragging.
   for (const canvas of [top, bottom]) {
     let dragging = false
+    let startX = 0
+    let capture = -1
+    // Escape during a drag puts the point back where it started and ends the drag.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !dragging) return
+      store.setSelectedX(startX)
+      stop()
+    }
     const move = (event: PointerEvent) => {
       const box = canvas.getBoundingClientRect()
       store.setSelectedX(pointerToX(controls.view(), event.clientX - box.left, box.width))
     }
     canvas.addEventListener('pointerdown', (event) => {
       dragging = true
+      startX = store.getState().selectedX
+      capture = event.pointerId
+      document.addEventListener('keydown', onKey)
       canvas.setPointerCapture(event.pointerId)
       move(event)
     })
     canvas.addEventListener('pointermove', (event) => { if (dragging) move(event) })
-    const stop = () => { dragging = false }
+    function stop(): void {
+      dragging = false
+      document.removeEventListener('keydown', onKey)
+      if (capture >= 0 && canvas.hasPointerCapture?.(capture)) canvas.releasePointerCapture(capture)
+      capture = -1
+    }
     canvas.addEventListener('pointerup', stop)
     canvas.addEventListener('pointercancel', stop)
   }

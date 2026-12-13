@@ -4,6 +4,7 @@
 import { STEP_KEYS, type Concept, type StepKey } from '../content/schema.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, viewModel } from './readout.ts'
+import { skipLink } from './skip.ts'
 import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
 
 export interface Scene {
@@ -111,6 +112,7 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     </div>`
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!
   const canvas = q<HTMLCanvasElement>('#learn-canvas')
+  skipLink(root, () => canvas)
 
   function show(i: number, moveFocus: boolean): void {
     index = Math.min(steps.length - 1, Math.max(0, i))

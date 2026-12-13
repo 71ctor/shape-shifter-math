@@ -1315,3 +1315,28 @@ a.button {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* "Skip to graph": out of sight until it has focus, then a normal visible link. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--outline);
+  border-radius: 6px;
+  z-index: 10;
+}
+
+.skip-link:focus-visible {
+  left: var(--s3);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#int-canvas:focus-visible,
+#learn-canvas:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

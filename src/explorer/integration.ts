@@ -5,6 +5,7 @@ import { parseFunction } from '../engine/expression.ts'
 import { riemannSum, antiderivative, exactIntegral, MAX_N, type Rule, type Rect } from '../engine/integrate.ts'
 import { toNotation } from './readout.ts'
 import { toText } from '../engine/derivative.ts'
+import { skipLink } from './skip.ts'
 import { drawGraph, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
 
 export interface IntegrationInput {
@@ -145,6 +146,7 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
     </div>`
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!
   const canvas = q<HTMLCanvasElement>('#int-canvas')
+  skipLink(root, () => canvas)
   const input = q<HTMLInputElement>('#int-input')
   const aBox = q<HTMLInputElement>('#int-a')
   const bBox = q<HTMLInputElement>('#int-b')
