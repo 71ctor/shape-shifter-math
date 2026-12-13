@@ -1,7 +1,7 @@
 // Tests for the zoom and pan maths in src/graph.ts.
 import { describe, it, expect } from 'vitest'
 import {
-  DEFAULT_VIEW, MIN_HALF, MAX_HALF, zoomView, panView, screenToWorld, niceStep, ticks, formatTick, describeView, breakBetween, worldToScreen,
+  DEFAULT_VIEW, MIN_HALF, MAX_HALF, zoomView, panView, screenToWorld, niceStep, ticks, formatTick, describeView, breakBetween, worldToScreen, curveSegments,
 } from '../src/graph.ts'
 
 describe('zoomView', () => {
@@ -79,5 +79,49 @@ describe('worldToScreen', () => {
       expect(back.x).toBeCloseTo(px)
       expect(back.y).toBeCloseTo(py)
     }
+  })
+})
+
+describe('curveSegments (honest curves)', () => {
+  const W = 600
+  const H = 600
+  const worldX = (sx: number) => (sx / W) * 2 * DEFAULT_VIEW.half - DEFAULT_VIEW.half
+  // True when any drawn piece has a segment between two points that straddle world x.
+  const crosses = (segs: Array<Array<[number, number]>>, x: number) =>
+    segs.some((s) => s.some((p, i) => i > 0 && worldX(s[i - 1][0]) < x && worldX(p[0]) > x))
+  const pointCount = (segs: Array<Array<[number, number]>>) => segs.reduce((n, s) => n + s.length, 0)
+
+  it('breaks at NaN and infinite values', () => {
+    const segs = curveSegments((x) => (x === 0 ? NaN : x), DEFAULT_VIEW, W, H)
+    expect(segs.length).toBeGreaterThanOrEqual(1)
+    expect(curveSegments(() => Infinity, DEFAULT_VIEW, W, H)).toEqual([])
+    expect(curveSegments(() => NaN, DEFAULT_VIEW, W, H)).toEqual([])
+  })
+  it('does not join 1/x across the pole', () => {
+    expect(crosses(curveSegments((x) => 1 / x, DEFAULT_VIEW, W, H), 0)).toBe(false)
+  })
+  it('does not join tan(x) across its poles', () => {
+    const segs = curveSegments(Math.tan, DEFAULT_VIEW, W, H)
+    for (const k of [-3, -2, -1, 0, 1, 2]) expect(crosses(segs, Math.PI / 2 + k * Math.PI)).toBe(false)
+  })
+  it('draws sqrt only for x >= 0 and log only for x > 0', () => {
+    const sq = curveSegments(Math.sqrt, DEFAULT_VIEW, W, H)
+    expect(pointCount(sq)).toBeGreaterThan(0)
+    for (const s of sq) for (const p of s) expect(worldX(p[0])).toBeGreaterThanOrEqual(-1e-9)
+    const lg = curveSegments(Math.log10, DEFAULT_VIEW, W, H)
+    for (const s of lg) for (const p of s) expect(worldX(p[0])).toBeGreaterThan(0)
+    expect(curveSegments((x) => Math.log10(-Math.abs(x) - 1), DEFAULT_VIEW, W, H)).toEqual([])
+  })
+  it('does not break a steep continuous curve such as x^3 at a wide zoom', () => {
+    const wide = { cx: 0, cy: 0, half: 100 }
+    expect(curveSegments((x) => x ** 3, wide, W, H).length).toBe(1)
+    expect(curveSegments((x) => x ** 3, DEFAULT_VIEW, W, H).length).toBe(1)
+  })
+  it('does not draw a stray line when only one sample near the pole is on screen', () => {
+    // 1/x with the pole at x = 0 and a view whose samples straddle it unevenly.
+    const view = { cx: 0.013, cy: 0, half: 10 }
+    expect(crosses(curveSegments((x) => 1 / x, { ...view, cx: 0 }, W, H), 0)).toBe(false)
+    const segs = curveSegments((x) => 1 / (x - 0.0123), view, W, H)
+    for (const s of segs) for (let i = 1; i < s.length; i++) expect(Math.abs(s[i][1] - s[i - 1][1])).toBeLessThan(H * 3)
   })
 })
