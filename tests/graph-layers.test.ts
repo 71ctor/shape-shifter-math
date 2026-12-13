@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createSampleCache } from '../src/graph-layers.ts'
-import { curveSegments, lineSegment, DEFAULT_VIEW, worldToScreen } from '../src/graph.ts'
+import { curveSegments, lineSegment, DEFAULT_VIEW, worldToScreen, EXTRA_EVALS_MAX } from '../src/graph.ts'
 
 describe('sample cache', () => {
   it('samples a curve once per expression and view, not on every point move', () => {
@@ -9,7 +9,9 @@ describe('sample cache', () => {
     const cache = createSampleCache()
     cache.get('f:sin(x)', f, DEFAULT_VIEW, 600, 400)
     const afterFirst = calls
-    expect(afterFirst).toBe(601) // one sample per pixel column, from 0 to 600
+    // one sample per pixel column (0 to 600), plus a few extra at sign changes, never over the cap
+    expect(afterFirst).toBeGreaterThanOrEqual(601)
+    expect(afterFirst).toBeLessThanOrEqual(601 + EXTRA_EVALS_MAX)
     for (let i = 0; i < 50; i++) cache.get('f:sin(x)', f, DEFAULT_VIEW, 600, 400) // 50 point moves
     expect(calls).toBe(afterFirst)
     expect(cache.samples).toBe(1)

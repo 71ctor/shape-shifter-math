@@ -41,8 +41,10 @@ File: `src/engine/explain.ts`.
 
 File: `src/graph.ts`.
 
-* Each curve is sampled once per pixel column. A very narrow spike can fall between two columns.
-* A pole such as tan(x) at pi/2 is detected when the sign flips and the jump is taller than the canvas (`poleBetween`). No line is drawn across it.
+* Each curve is sampled once per pixel column. Where two neighbours change sign, or one is undefined, the interval is halved up to MAX_BISECT = 8 times. A pole there makes the value grow, a zero crossing makes it shrink, and no line is drawn across a pole. The curve also runs up to the edge of its domain, so sqrt(x) starts at 0.
+* All extra evaluations of one curve share a budget of EXTRA_EVALS_MAX = 1200 per frame. When it is used up, a sign change is joined as before.
+* A pole that sits between two columns whose values keep the same sign, such as 1/x^2, is still joined. The line there is almost straight up, so the picture is close to right, but the tip is cut. A very narrow spike can also fall between two columns (`curveSegments`, `polesBetween`).
+* A pole is detected when the sign flips and the jump is taller than the canvas (`poleBetween`), or when halving shows the value growing.
 * Steep tangent lines are cut to three canvas heights above and below the canvas (`lineSegment`).
 
 ## Zoom and the point
