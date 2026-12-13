@@ -216,7 +216,7 @@ function pow(l: Node, r: Node): Node {
   return bin('^', l, r)
 }
 
-function simplify(n: Node): Node {
+export function simplify(n: Node): Node {
   switch (n.type) {
     case 'neg': return negate(simplify(n.arg))
     case 'call': return { type: 'call', name: n.name, args: n.args.map(simplify) }
