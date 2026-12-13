@@ -133,3 +133,9 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * "Explore a limit" (`src/engine/limits.ts`) estimates each one sided limit numerically from h = 0.1 down to 0.000001 (scaled by max(1, |a|)). It is not a symbolic limit or a proof, so every result says "about".
 * "Grows without bound" means at least 3 times bigger at each of the last two steps and above 100 (the growth rule of the tangent engine). Slow growth such as ln(x) at 0 is reported as "does not settle", not as infinity. A function that oscillates faster than the samples could in theory be judged settled.
 * The two sides, and f(a), count as equal within 0.001 relative (AGREE). Very steep or cancelling expressions can lose precision. a is limited to ±100. The limit setting is not stored in the share link. Not checked: screen reader, phone.
+
+## Taylor polynomial
+
+* `src/engine/taylor.ts` builds degrees 0 to 8 from exact repeated differentiation. If a derivative has no value at a (sqrt(x), abs(x) at 0) it is refused with a message. Very long derivatives (more than 1,000,000 characters, for example tan(x) above degree 6) are refused too, so the page does not freeze.
+* The centre a is the point that was selected when the toggle was turned on (or when "Use the selected point as centre a" is pressed), so moving the point afterwards shows the error |f(x) − Tₙ(x)| away from a. Radius of convergence is not computed. The setting is not stored in the share link.
+* Coefficients are shown as fractions only when they match one exactly (1e-12), otherwise as rounded decimals. Not checked: phone, screen reader.

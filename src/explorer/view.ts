@@ -6,6 +6,7 @@ import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
 import type { ShareState } from './share.ts'
 import { limitAt, limitTable, describeLimit, about, STEPS, TABLE_STEPS } from '../engine/limits.ts'
+import { taylor, taylorError, MAX_DEGREE, type TaylorResult } from '../engine/taylor.ts'
 import { derivationSteps } from '../engine/steps.ts'
 import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine/keypoints.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
@@ -109,6 +110,16 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
               </table>
             </div>
           </div>
+          <div class="taylor-box">
+            <label class="explorer-label"><input id="explorer-taylor-on" type="checkbox"> Taylor polynomial</label>
+            <div id="explorer-taylor-controls" hidden>
+              <label class="explorer-label" for="explorer-taylor-n">Degree (0 to ${MAX_DEGREE})</label>
+              <input id="explorer-taylor-n" class="explorer-input" type="range" min="0" max="${MAX_DEGREE}" step="1" value="3" aria-valuetext="degree 3">
+              <button type="button" id="explorer-taylor-centre" class="view-btn">Use the selected point as centre a</button>
+              <p id="explorer-taylor-text" class="explorer-note"></p>
+              <p id="explorer-taylor-error" class="explorer-note"></p>
+            </div>
+          </div>
           <div class="second-box">
             <label class="explorer-label"><input id="explorer-second-on" type="checkbox"> Show f″</label>
             <div id="explorer-second-readout" hidden>
@@ -163,6 +174,10 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   const secantOn = q<HTMLInputElement>('#explorer-secant-on')
   const secondOn = q<HTMLInputElement>('#explorer-second-on')
   const keysOn = q<HTMLInputElement>('#explorer-keys-on')
+  const taylorOn = q<HTMLInputElement>('#explorer-taylor-on')
+  const taylorN = q<HTMLInputElement>('#explorer-taylor-n')
+  let taylorCentre = 0
+  let taylorCache: { key: string; result: TaylorResult | null } = { key: '', result: null }
   const limitOn = q<HTMLInputElement>('#explorer-limit-on')
   const limitA = q<HTMLInputElement>('#explorer-limit-a')
   const limitH = q<HTMLInputElement>('#explorer-limit-h')
@@ -316,6 +331,29 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     // A limit: two square markers walk towards a, and a ring marks the estimate where f itself does not reach it.
     q('#explorer-limit-controls').hidden = !limitOn.checked
     if (limitOn.checked && s.fn) showLimit(s.fn, topPoints, c.derivative)
+    // Taylor polynomial around the centre a, chosen from the selected point. Built again only when f, a or the degree change.
+    q('#explorer-taylor-controls').hidden = !taylorOn.checked
+    let taylorFn: ((x: number) => number) | null = null
+    let taylorKey = ''
+    if (taylorOn.checked && s.tree && s.fn) {
+      const n = taylorN.valueAsNumber
+      const key = `${s.expression}|${taylorCentre}|${n}`
+      if (taylorCache.key !== key) taylorCache = { key, result: taylor(s.tree, taylorCentre, n) }
+      const t = taylorCache.result!
+      taylorN.setAttribute('aria-valuetext', `degree ${n}`)
+      const short = (v: number) => (Number.isFinite(v) ? String(Number(v.toPrecision(4))).replace('-', '−') : 'undefined')
+      if (t.ok) {
+        taylorFn = t.fn
+        taylorKey = key
+        topCurves.push({ fn: t.fn, color: c.derivative, width: 2.5, dots: true })
+        topPoints.push({ x: t.a, y: t.coefficients[0], color: c.derivative, hollow: true, small: true, label: 'a' })
+        q('#explorer-taylor-text').textContent = `T${n}(x) around a = ${short(t.a)}: ${t.text}`
+        q('#explorer-taylor-error').textContent = `|f(x) − T${n}(x)| at x = ${short(s.selectedX)}: ${short(taylorError(s.fn, taylorFn, s.selectedX))}`
+      } else {
+        q('#explorer-taylor-text').textContent = t.message
+        q('#explorer-taylor-error').textContent = ''
+      }
+    }
     // The secant uses only f, never the derivative, so moving the point does not recompute f'.
     const secant: SecantResult | null = secantOn.checked && s.fn ? secantAt(s.fn, s.selectedX, hFromSlider(hBox.valueAsNumber)) : null
     if (secant && secant.kind === 'secant') {
@@ -340,7 +378,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     q('#explorer-secant-gap').textContent = st.gap || '–'
     q('#explorer-secant-note').textContent = st.note
     hBox.setAttribute('aria-valuetext', `h = ${hFromSlider(hBox.valueAsNumber)}`)
-    topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}|g:${g.text}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
+    topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}|g:${g.text}|t:${taylorKey}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
     placeHandle(spec.top.point, view)
 
     const bottomCurves: Curve[] = spec.bottom.curve ? [{ fn: spec.bottom.curve, color: c.derivative, width: 2 }] : []
@@ -473,6 +511,15 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   secondOn.addEventListener('change', render)
   q('#explorer-how').addEventListener('toggle', render)
   keysOn.addEventListener('change', render)
+  taylorOn.addEventListener('change', () => {
+    if (taylorOn.checked) taylorCentre = store.getState().selectedX
+    render()
+  })
+  taylorN.addEventListener('input', render)
+  q('#explorer-taylor-centre').addEventListener('click', () => {
+    taylorCentre = store.getState().selectedX
+    render()
+  })
   limitOn.addEventListener('change', render)
   limitA.addEventListener('input', render)
   limitH.addEventListener('input', render)
@@ -494,6 +541,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     secantOn.checked = false
     secondOn.checked = false
     keysOn.checked = false
+    taylorOn.checked = false
+    taylorN.value = '3'
     limitOn.checked = false
     limitA.value = '0'
     limitH.value = '0'
