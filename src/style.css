@@ -1129,17 +1129,76 @@ a.button {
 /* Desktop: graphs on the left, the supporting panel on the right. The last row takes the
    spare height, so the right hand panels keep their own size. */
 @media (min-width: 1000px) {
+  .explorer-graphs .graph-panel canvas {
+    aspect-ratio: 2 / 1;
+  }
   .explorer-grid {
-    grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: repeat(6, auto) 1fr;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto auto 1fr auto;
+  }
+  .ex-input {
+    grid-column: 1 / -1;
   }
   .explorer-graphs {
     grid-column: 1;
-    grid-row: 1 / 8;
+    grid-row: 2 / 4;
   }
-  .ex-input, .ex-read, .ex-params, .ex-explain, .ex-saved, .ex-related {
+  .ex-read {
     grid-column: 2;
+    grid-row: 2;
   }
+  .ex-explain {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .ex-more {
+    grid-column: 1 / -1;
+  }
+}
+
+/* "More tools" holds everything optional, closed until the learner asks for it. */
+.ex-more > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.ex-more[open] > summary {
+  margin-bottom: var(--s3);
+}
+.ex-more > * + * {
+  margin-top: var(--s4);
+}
+
+/* Mode tabs: Derivative, Area, Transform and Slope all belong to Explore. */
+.mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0 0 var(--s4);
+}
+.mode-tabs a {
+  padding: var(--s1) var(--s3);
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+  color: inherit;
+}
+.mode-tabs a[aria-current='page'] {
+  background: var(--ink, #1c2541);
+  color: var(--paper, #fff);
+}
+
+/* Start page: one big door, a few smaller ones. */
+.start-card {
+  max-width: 44rem;
+  margin-bottom: var(--s5);
+}
+.start-card h3 {
+  font-size: 1.6rem;
+}
+.site-head h1 a {
+  color: inherit;
+  text-decoration: none;
 }
 
 .explorer-grid * {
@@ -1147,7 +1206,7 @@ a.button {
 }
 
 .explorer-graphs .graph-panel canvas {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   touch-action: pan-y;
   cursor: crosshair;
 }
