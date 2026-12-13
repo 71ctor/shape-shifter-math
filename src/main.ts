@@ -9,6 +9,7 @@ import { createHintClient, hintKey, shouldAutoHint, COOLDOWN_MS, type HintReques
 import { createKnowledgeCheck, savedScore, SIMS, CHECK_SET_SIZE } from './check.ts'
 import { createSlopeSim } from './slope.ts'
 import { createGraphLab } from './lab/ui.ts'
+import { createExpressionInput } from './explorer/input.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -20,6 +21,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <a href="#transform">Transform a function</a>
       <a href="#slope">Slope of a curve</a>
       <a href="#lab">Graph Lab</a>
+      <a href="#explorer">Explorer</a>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
@@ -105,6 +107,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <section id="view-lab" class="view" aria-labelledby="lab-title" hidden>
     <h2 id="lab-title" class="view-title" tabindex="-1">Graph Lab <span class="level">Open sandbox</span></h2>
     <div class="lab" id="graph-lab"></div>
+  </section>
+  <section id="view-explorer" class="view" aria-labelledby="explorer-title" hidden>
+    <h2 id="explorer-title" class="view-title" tabindex="-1">Explorer <span class="level">Derivatives</span></h2>
+    <section class="panel" aria-label="Function input"><div id="explorer-input-box"></div></section>
   </section>
   </main>
 `
@@ -240,9 +246,13 @@ setupThemeToggle(document.querySelector('#theme-toggle')!, () => {
 })
 announce()
 
+// --- Explorer ---
+const explorerInput = createExpressionInput(document.querySelector('#explorer-input-box')!, () => {})
+void explorerInput // the Explorer graphs will use it in the next tickets
+
 // --- Concept library and moving between screens ---
 // The address ends in #library, #transform or #slope, so Back works and links can be shared.
-const VIEWS = ['library', 'transform', 'slope', 'lab'] as const
+const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer'] as const
 type View = (typeof VIEWS)[number]
 
 function updateCards(): void {
