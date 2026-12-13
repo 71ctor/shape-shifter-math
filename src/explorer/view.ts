@@ -4,6 +4,7 @@
 import { attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
+import type { ShareState } from './share.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
 import { createCompare, compareAt, compareSentence } from './compare.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
@@ -278,6 +279,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     bottom.setAttribute('aria-label', m.bottomLabel)
 
     announcer.say(describeExplorer(m))
+    onShare?.()
     const r = m.readout
     if (document.activeElement !== xBox) xBox.value = String(s.selectedX)
     q('#explorer-fx').textContent = r.fx
@@ -399,9 +401,37 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       render()
     })
   })
+  // The link: what a shared page needs to show the same thing. main.ts writes it to the address, throttled.
+  let onShare: (() => void) | null = null
+  function getShare(): ShareState {
+    const s = store.getState()
+    return {
+      f: s.expression,
+      g: compare.getState().text || undefined,
+      x: s.selectedX,
+      view: { ...controls.view() },
+      secant: secantOn.checked ? hBox.valueAsNumber : undefined,
+      second: secondOn.checked || undefined,
+    }
+  }
+  // Values come from decodeShare, which has already checked them. A missing g, secant or f'' means "off".
+  function applyShare(share: ShareState): void {
+    if (share.f !== undefined) expressionInput.set(share.f)
+    gBox.value = share.g ?? ''
+    gBox.dispatchEvent(new Event('input'))
+    if (share.x !== undefined) store.setSelectedX(share.x)
+    if (share.view) controls.setView(share.view)
+    secantOn.checked = share.secant !== undefined
+    if (share.secant !== undefined) hBox.value = String(share.secant)
+    secondOn.checked = share.second === true
+    render()
+  }
   render()
 
-  return { render, store, setExpression: (text: string) => expressionInput.set(text) }
+  return {
+    render, store, setExpression: (text: string) => expressionInput.set(text), getShare, applyShare,
+    onShare: (fn: () => void) => { onShare = fn },
+  }
 }
 
 function escapeHtml(text: string): string {

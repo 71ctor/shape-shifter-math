@@ -13,6 +13,7 @@ import { createExplorer } from './explorer/view.ts'
 import { createIntegration } from './explorer/integration.ts'
 import { createLearn } from './explorer/learn.ts'
 import { CONCEPTS } from './content/index.ts'
+import { encodeShare, decodeShare, isExplorerHash, createThrottle } from './explorer/share.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -297,7 +298,7 @@ function updateCards(): void {
 }
 
 function route(moveFocus: boolean): void {
-  const name = location.hash.slice(1)
+  const name = location.hash.slice(1).split('?')[0]
   const view: View = (VIEWS as readonly string[]).includes(name) ? (name as View) : 'library'
   for (const v of VIEWS) document.querySelector<HTMLElement>(`#view-${v}`)!.hidden = v !== view
   document.querySelectorAll<HTMLAnchorElement>('.site-nav a').forEach((link) => {
@@ -316,7 +317,24 @@ function route(moveFocus: boolean): void {
   if (moveFocus) document.querySelector<HTMLElement>(`#view-${view} .view-title`)!.focus()
 }
 
-window.addEventListener('hashchange', () => route(true))
+// The Explorer link: #explorer?f=x%5E2&x=3. It is read on load and when a link is pasted into this tab, and
+// written (with replaceState, at most 3 times a second) while the Explorer changes. It holds maths state only.
+const writeShare = createThrottle(() => {
+  if (!location.hash.startsWith('#explorer')) return
+  history.replaceState(null, '', '#' + encodeShare(explorer.getShare()))
+}, 333)
+let applying = false
+function applyHash(): void {
+  if (!isExplorerHash(location.hash)) return
+  const share = decodeShare(location.hash)
+  if (Object.keys(share).length === 0) return // plain #explorer or a broken link: keep what is there
+  applying = true
+  try { explorer.applyShare(share) } finally { applying = false }
+}
+explorer.onShare(() => { if (!applying && location.hash.startsWith('#explorer')) writeShare() })
+window.addEventListener('hashchange', () => { applyHash(); route(true) })
+applyHash()
+if (isExplorerHash(location.hash) && !location.hash.startsWith('#explorer')) history.replaceState(null, '', '#explorer?' + location.hash.slice(1))
 route(false)
 
 // --- Hint ---
