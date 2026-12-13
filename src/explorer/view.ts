@@ -5,6 +5,7 @@ import { attachViewControls, type GraphColors, type Curve, type Point } from '..
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
 import type { ShareState } from './share.ts'
+import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine/keypoints.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
 import { createCompare, compareAt, compareSentence } from './compare.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
@@ -83,6 +84,13 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <div><dt>Slope g′(x)</dt><dd id="explorer-gslope"></dd></div>
           </dl>
           <p id="explorer-compare" class="explorer-note" hidden></p>
+          <div class="keys-box">
+            <label class="explorer-label"><input id="explorer-keys-on" type="checkbox"> Key points</label>
+            <div id="explorer-keys-readout" hidden>
+              <p class="explorer-help">Found by sampling the visible range. Only points in view are listed.</p>
+              <ul id="explorer-keys-list" class="explorer-related"></ul>
+            </div>
+          </div>
           <div class="second-box">
             <label class="explorer-label"><input id="explorer-second-on" type="checkbox"> Show f″</label>
             <div id="explorer-second-readout" hidden>
@@ -131,6 +139,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   const level = q<HTMLSelectElement>('#explorer-level')
   const secantOn = q<HTMLInputElement>('#explorer-secant-on')
   const secondOn = q<HTMLInputElement>('#explorer-second-on')
+  const keysOn = q<HTMLInputElement>('#explorer-keys-on')
   const secondCanvas = q<HTMLCanvasElement>('#explorer-second')
   const hBox = q<HTMLInputElement>('#explorer-h')
 
@@ -189,6 +198,17 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   })
   compare.subscribe(() => render())
 
+  // Key points are found again only when f or the visible range changes, not when the point moves.
+  let keysCache: { key: string; points: Array<KeyPoint & { text: string }> } = { key: '', points: [] }
+  function keysFor(s: ReturnType<typeof store.getState>, lo: number, hi: number): Array<KeyPoint & { text: string }> {
+    const key = `${s.expression}|${lo}|${hi}`
+    if (keysCache.key !== key && s.fn) {
+      const pts = keyPoints(s.fn, s.derivativeFn, secondDerivative(s).fn, lo, hi)
+      keysCache = { key, points: pts.map((p) => ({ ...p, text: describeKeyPoint(p) })) }
+    }
+    return keysCache.points
+  }
+
   function render(): void {
     const s = store.getState()
     const g = compare.getState()
@@ -207,6 +227,13 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     if (g.fn) {
       topCurves.push({ fn: g.fn, color: c.derivative, width: 2.5, dashed: true })
       if (Number.isFinite(gv.gx)) topPoints.push({ x: s.selectedX, y: gv.gx, color: c.derivative, shape: 'triangle' })
+    }
+    // Key points: x-intercepts, maximum, minimum, flat and inflection points in view. Off by default.
+    q('#explorer-keys-readout').hidden = !keysOn.checked
+    if (keysOn.checked) {
+      const kp = keysFor(s, view.cx - view.half, view.cx + view.half)
+      for (const p of kp) topPoints.push({ x: p.x, y: p.y, color: c.derivative, hollow: true, small: true, label: KEY_SHORT[p.kind] })
+      q('#explorer-keys-list').replaceChildren(...(kp.length ? kp.map((p) => p.text) : ['No key points in view.']).map((t) => Object.assign(document.createElement('li'), { textContent: t })))
     }
     // The secant uses only f, never the derivative, so moving the point does not recompute f'.
     const secant: SecantResult | null = secantOn.checked && s.fn ? secantAt(s.fn, s.selectedX, hFromSlider(hBox.valueAsNumber)) : null
@@ -360,6 +387,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   level.addEventListener('change', render)
   secantOn.addEventListener('change', render)
   secondOn.addEventListener('change', render)
+  keysOn.addEventListener('change', render)
   hBox.addEventListener('input', render)
 
   // Related concepts come from the content data (src/content), not from this file.
@@ -377,6 +405,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     expressionInput.set('x^2')
     secantOn.checked = false
     secondOn.checked = false
+    keysOn.checked = false
     gBox.value = ''
     gBox.dispatchEvent(new Event('input'))
     hBox.value = '0'
