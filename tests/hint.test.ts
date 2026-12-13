@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { RANGES } from '../src/sliders.ts'
-import handler, { validate, fallbackHint, leaksAnswer, buildPrompt } from '../api/hint.ts'
+import handler, { validate, fallbackHint, leaksAnswer, buildPrompt, allowRequest } from '../api/hint.ts'
 
 const good = { f: 'square', a: 2, b: 1, c: 1, d: 3, wrongAnswers: 0 }
 
@@ -217,5 +217,15 @@ describe('server ranges match the sliders', () => {
       expect(validate({ ...good, [key]: min - 0.01 }), `${key} below min`).toBeNull()
       expect(validate({ ...good, [key]: max + 0.01 }), `${key} above max`).toBeNull()
     }
+  })
+})
+
+describe('allowRequest', () => {
+  it('allows 15 requests a minute per visitor, then blocks, then allows again', () => {
+    const t0 = 1_000_000
+    for (let i = 0; i < 15; i++) expect(allowRequest('v1', t0 + i)).toBe(true)
+    expect(allowRequest('v1', t0 + 20)).toBe(false)
+    expect(allowRequest('v2', t0 + 20)).toBe(true) // another visitor is not affected
+    expect(allowRequest('v1', t0 + 61_000)).toBe(true) // the window has passed
   })
 })

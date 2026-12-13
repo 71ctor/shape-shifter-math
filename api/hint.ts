@@ -40,6 +40,30 @@ export interface HintInput extends Values {
   target?: Values // only sent during the activity
 }
 
+// A small per-visitor limit so one visitor cannot use up the free Gemini quota. It lives in the memory of one
+// server instance, so it is a soft limit and not a guarantee. Over the limit the visitor still gets the fixed hint.
+const WINDOW_MS = 60_000
+const MAX_PER_WINDOW = 15
+const seen = new Map<string, number[]>()
+
+export function allowRequest(who: string, now: number): boolean {
+  const recent = (seen.get(who) ?? []).filter((t) => now - t < WINDOW_MS)
+  if (recent.length >= MAX_PER_WINDOW) {
+    seen.set(who, recent)
+    return false
+  }
+  recent.push(now)
+  seen.set(who, recent)
+  if (seen.size > 5000) for (const [k, v] of seen) if (v.every((t) => now - t >= WINDOW_MS)) seen.delete(k)
+  return true
+}
+
+function visitor(req: VercelRequest): string {
+  const raw = req.headers?.['x-forwarded-for']
+  const first = (Array.isArray(raw) ? raw[0] : raw)?.split(',')[0]?.trim()
+  return first || 'unknown'
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Use POST' })
@@ -48,6 +72,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const input = validate(req.body)
   if (!input) {
     return res.status(400).json({ error: 'Invalid input' })
+  }
+
+  if (!allowRequest(visitor(req), Date.now())) {
+    return res.status(200).json({ text: fallbackHint(input), source: 'fallback' })
   }
 
   try {
