@@ -9,7 +9,7 @@ import { createHintClient, hintKey, shouldAutoHint, COOLDOWN_MS, type HintReques
 import { createKnowledgeCheck, savedScore, SIMS, CHECK_SET_SIZE } from './check.ts'
 import { createSlopeSim } from './slope.ts'
 import { createGraphLab } from './lab/ui.ts'
-import { createExpressionInput } from './explorer/input.ts'
+import { createExplorer } from './explorer/view.ts'
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
@@ -110,7 +110,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </section>
   <section id="view-explorer" class="view" aria-labelledby="explorer-title" hidden>
     <h2 id="explorer-title" class="view-title" tabindex="-1">Explorer <span class="level">Derivatives</span></h2>
-    <section class="panel" aria-label="Function input"><div id="explorer-input-box"></div></section>
+    <div id="explorer"></div>
   </section>
   </main>
 `
@@ -210,6 +210,13 @@ const quiz = createQuiz(document.querySelector('#quiz')!, {
   },
 })
 
+// --- Explorer ---
+const explorer = createExplorer(document.querySelector('#explorer')!, () => {
+  const css = getComputedStyle(document.documentElement)
+  const v = (name: string) => css.getPropertyValue(name).trim()
+  return { graph: colors.graph, f: v('--curve-mine'), tangent: v('--curve-target'), derivative: v('--curve-start') }
+})
+
 // Sets light or dark (device setting first, then the saved choice) and redraws.
 // --- Simulation 2 and the knowledge checks ---
 const slope = createSlopeSim(document.querySelector('#slope-sim')!, () => colors)
@@ -243,12 +250,9 @@ setupThemeToggle(document.querySelector('#theme-toggle')!, () => {
   render()
   slope.render()
   lab.render()
+  explorer.render()
 })
 announce()
-
-// --- Explorer ---
-const explorerInput = createExpressionInput(document.querySelector('#explorer-input-box')!, () => {})
-void explorerInput // the Explorer graphs will use it in the next tickets
 
 // --- Concept library and moving between screens ---
 // The address ends in #library, #transform or #slope, so Back works and links can be shared.
@@ -275,6 +279,7 @@ function route(moveFocus: boolean): void {
   if (view === 'transform') render()
   if (view === 'slope') slope.render()
   if (view === 'lab') lab.render()
+  if (view === 'explorer') explorer.render()
   if (view === 'library') updateCards()
   // Move focus to the new screen's heading, so keyboard and screen reader users start there.
   if (moveFocus) document.querySelector<HTMLElement>(`#view-${view} .view-title`)!.focus()
