@@ -51,9 +51,14 @@ describe('corners and vertical tangents', () => {
   it('abs(x) at 0 is not differentiable', () => expect(at('abs(x)', 0).kind).toBe('not-differentiable'))
   it('abs(x-3) at 3 is not differentiable', () => expect(at('abs(x-3)', 3).kind).toBe('not-differentiable'))
   it('sqrt(x) at 0 is vertical', () => expect(at('sqrt(x)', 0).kind).toBe('vertical'))
-  it('x^(1/3) at 0 is vertical on the right. The engine uses Math.pow, so a negative x is undefined (documented limit)', () => {
+  it('x^(1/3) at 0 is vertical, and negative x has a real value (S-25: odd denominator)', () => {
     expect(at('x^(1/3)', 0).kind).toBe('vertical')
-    expect(at('x^(1/3)', -8).kind).toBe('undefined')
+    const t = at('x^(1/3)', -8)
+    expect(t.kind).toBe('tangent')
+    if (t.kind === 'tangent') {
+      expect(t.y0).toBeCloseTo(-2, 9)
+      expect(t.slope).toBeCloseTo(1 / 12, 9)
+    }
   })
   it('cbrt(x) is a real cube root: defined for negative x, vertical at 0', () => {
     const t = at('cbrt(x)', -8)
