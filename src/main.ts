@@ -28,7 +28,7 @@ const MODE_TABS = `<nav class="mode-tabs" aria-label="Explore modes">
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header class="site-head">
-    <h1><a href="#library">Shape Shifter</a></h1>
+    <h1><a href="#library"><img class="logo-mark" src="/logo-mark.svg" alt="" width="40" height="40">Shape Shifter</a></h1>
     <p class="tagline">Change the numbers, watch the graph, learn why.</p>
     <nav class="site-nav" aria-label="Main">
       <a href="#explorer">Explore</a>

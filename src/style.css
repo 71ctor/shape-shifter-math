@@ -1596,6 +1596,24 @@ html.graph-expanded-open { overflow: hidden; }
   }
 }
 
+/* Logo mark beside the name. The name stays real text, so the mark is decoration (empty alt). */
+.site-head h1 a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.logo-mark {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+@media (max-width: 600px) {
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 /* ---------- About page and footer ---------- */
 .about-card {
   max-width: 44rem;
