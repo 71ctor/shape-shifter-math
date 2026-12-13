@@ -7,6 +7,7 @@ export interface InspectCurve {
   id: string
   fn: (x: number) => number
   color: string
+  name?: string // what to call the curve in the spoken message (default: the id)
 }
 
 export interface Hit {
@@ -52,14 +53,14 @@ interface Stuck {
 }
 
 export interface Inspector {
-  stick(event: PointerEvent): boolean
+  stick(event: PointerEvent, prefer?: (world: { x: number; y: number }, perPixel: number) => Hit | null): boolean
   clear(): void
   count(): number
 }
 
 // Adds the hover mark and the kept points over `canvas`. `view` and `curves` are read each time, so the owner
 // only has to keep them current. The marks follow the view because drawing a graph fires "graphdrawn".
-export function attachInspector(canvas: HTMLCanvasElement, view: () => View, curves: () => InspectCurve[]): Inspector {
+export function attachInspector(canvas: HTMLCanvasElement, view: () => View, curves: () => InspectCurve[], options: { hover?: boolean } = {}): Inspector {
   const host = canvas.parentElement!
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
   const layer = document.createElement('div')
@@ -129,6 +130,7 @@ export function attachInspector(canvas: HTMLCanvasElement, view: () => View, cur
   }
 
   canvas.addEventListener('pointermove', (event) => {
+    if (options.hover === false) return
     if (event.pointerType !== 'mouse' || event.buttons !== 0) { hideHover(); return }
     const hit = hitAt(event)
     if (hit && place(hover.dot, hover.tip, hit.x, hit.y, hit.color)) {
@@ -150,9 +152,18 @@ export function attachInspector(canvas: HTMLCanvasElement, view: () => View, cur
     if (event.key === 'Escape' && stuck.length) { clear(); live.textContent = 'Kept points removed.' }
   })
 
+  function keep(x: number, y: number, id: string, color: string): void {
+    if (stuck.length >= MAX_STUCK) { const first = stuck.shift()!; first.dot.remove(); first.tip.remove() }
+    const m = mark('gi-stuck')
+    stuck.push({ id, x, y, color, ...m })
+    place(m.dot, m.tip, x, y, color)
+    const name = curves().find((c) => c.id === id)?.name ?? id
+    live.textContent = `Kept point ${coordText(x, y, perPixel())} on ${name}.`
+  }
+
   return {
     // A tap or click: keep the point on the curve under the pointer, or remove a kept point that was tapped.
-    stick(event) {
+    stick(event, prefer) {
       const box = canvas.getBoundingClientRect()
       const px = event.clientX - box.left
       const py = event.clientY - box.top
@@ -167,13 +178,9 @@ export function attachInspector(canvas: HTMLCanvasElement, view: () => View, cur
         live.textContent = 'Kept point removed.'
         return true
       }
-      const hit = hitAt(event)
+      const hit = prefer?.(screenToWorld(view(), px, py, box.width, box.height), perPixel()) ?? hitAt(event)
       if (!hit) return false
-      if (stuck.length >= MAX_STUCK) { const first = stuck.shift()!; first.dot.remove(); first.tip.remove() }
-      const m = mark('gi-stuck')
-      stuck.push({ id: hit.id, x: hit.x, y: hit.y, color: hit.color, ...m })
-      place(m.dot, m.tip, hit.x, hit.y, hit.color)
-      live.textContent = `Kept point ${coordText(hit.x, hit.y, perPixel())} on ${hit.id}.`
+      keep(hit.x, hit.y, hit.id, hit.color)
       return true
     },
     clear,
