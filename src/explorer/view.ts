@@ -4,6 +4,7 @@
 import { attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
+import { secondDerivative, explainBend, secondTitle } from './second.ts'
 import { createCompare, compareAt, compareSentence } from './compare.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, readout, viewModel } from './readout.ts'
@@ -44,6 +45,10 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           <p class="explorer-plain">Plain text to copy: <code id="explorer-d-plain"></code></p>
           <canvas id="explorer-bottom" role="img" aria-label="Graph of the derivative"></canvas>
         </section>
+        <section class="graph-panel" id="explorer-second-panel" aria-labelledby="explorer-s-title" hidden>
+          <p id="explorer-s-title" class="explorer-graph-title">Second derivative <span class="notation" id="explorer-s-text"></span></p>
+          <canvas id="explorer-second" role="img" aria-label="Graph of the second derivative"></canvas>
+        </section>
         <div class="graph-foot">
           <ul class="legend">
             <li><svg class="legend-line" width="32" height="10" aria-hidden="true"><line x1="0" y1="5" x2="32" y2="5" stroke="var(--curve-mine)" stroke-width="3"/></svg>f(x), solid line</li>
@@ -77,6 +82,14 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <div><dt>Slope g′(x)</dt><dd id="explorer-gslope"></dd></div>
           </dl>
           <p id="explorer-compare" class="explorer-note" hidden></p>
+          <div class="second-box">
+            <label class="explorer-label"><input id="explorer-second-on" type="checkbox"> Show f″</label>
+            <div id="explorer-second-readout" hidden>
+              <dl class="explorer-readout"><div><dt>Second derivative f″(x)</dt><dd id="explorer-s-value"></dd></div></dl>
+              <p id="explorer-s-title-line" class="explorer-explain-title"></p>
+              <p id="explorer-s-explain" class="explorer-note"></p>
+            </div>
+          </div>
           <div class="secant-box">
             <label class="explorer-label"><input id="explorer-secant-on" type="checkbox"> Show secant</label>
             <div id="explorer-secant-controls" hidden>
@@ -116,6 +129,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   const xBox = q<HTMLInputElement>('#explorer-x')
   const level = q<HTMLSelectElement>('#explorer-level')
   const secantOn = q<HTMLInputElement>('#explorer-secant-on')
+  const secondOn = q<HTMLInputElement>('#explorer-second-on')
+  const secondCanvas = q<HTMLCanvasElement>('#explorer-second')
   const hBox = q<HTMLInputElement>('#explorer-h')
 
   // Zoom, pan and keys act on the top graph. The bottom graph uses the same x range.
@@ -132,6 +147,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   // redraws the tangent, the point and the marker on top of it.
   const topGraph = createLayeredGraph(top)
   const bottomGraph = createLayeredGraph(bottom)
+  const secondGraph = createLayeredGraph(secondCanvas)
 
   // Sliders rewrite the box through the same path as typing. Typing or a chip hides them.
   let fromSliders = false
@@ -233,6 +249,27 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       view: { cx: view.cx, cy: 0, half: view.half },
     })
 
+    // f'' is shown only when asked for. It is exact, and remembered for each f' tree.
+    q('#explorer-second-panel').hidden = !secondOn.checked
+    q('#explorer-second-readout').hidden = !secondOn.checked
+    if (secondOn.checked) {
+      const info = secondDerivative(s)
+      const v = info.fn ? info.fn(s.selectedX) : NaN
+      secondGraph.draw({
+        key: `s:${info.text || info.error}`,
+        curves: info.fn ? [{ fn: info.fn, color: c.derivative, width: 2, dashed: true }] : [],
+        overlays: [],
+        points: Number.isFinite(v) ? [{ x: s.selectedX, y: v, color: c.derivative, shape: 'triangle' }] : [],
+        colors: c.graph,
+        view: { cx: view.cx, cy: 0, half: view.half },
+      })
+      const bend = explainBend(info, s.selectedX)
+      q('#explorer-s-text').textContent = secondTitle(info)
+      q('#explorer-s-value').textContent = Number.isFinite(v) ? String(Number(v.toPrecision(6))).replace('-', '−') : 'undefined'
+      q('#explorer-s-title-line').textContent = bend.title
+      q('#explorer-s-explain').textContent = bend.lines.join(' ')
+      secondCanvas.setAttribute('aria-label', `Graph of the second derivative. ${bend.title}. ${bend.lines.join(' ')}`)
+    }
     const m = viewModel(s, level.value as Level)
     q('#explorer-f-text').textContent = m.functionTitle
     q('#explorer-d-text').textContent = m.derivativeTitle
@@ -320,6 +357,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   })
   level.addEventListener('change', render)
   secantOn.addEventListener('change', render)
+  secondOn.addEventListener('change', render)
   hBox.addEventListener('input', render)
 
   // Related concepts come from the content data (src/content), not from this file.
@@ -336,6 +374,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   q('#explorer-reset').addEventListener('click', () => {
     expressionInput.set('x^2')
     secantOn.checked = false
+    secondOn.checked = false
     gBox.value = ''
     gBox.dispatchEvent(new Event('input'))
     hBox.value = '0'
@@ -348,6 +387,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     const observer = new ResizeObserver(() => render())
     observer.observe(top)
     observer.observe(bottom)
+    observer.observe(secondCanvas)
   }
   // Moves arrive faster than the screen refreshes, so redraws are batched: one per frame.
   let frame = 0
