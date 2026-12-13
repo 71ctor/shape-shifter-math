@@ -148,6 +148,15 @@ function anti(n: Node): Node | null {
         const l = anti(n.left)
         return l && bin('*', l, n.right)
       }
+      if (n.op === '/' && !hasX(n.left)) {
+        // c / (p x + q) has the antiderivative c ln(p x + q) / p. ln of a negative gives NaN, so
+        // exactIntegral returns null on a range where p x + q is not positive.
+        const lin = linear(n.right)
+        if (!lin) return null
+        const ln: Node = { type: 'call', name: 'ln', args: [n.right] }
+        const top = bin('*', n.left, ln)
+        return lin.p === 1 ? top : bin('/', top, num(lin.p))
+      }
       if (n.op === '/' && !hasX(n.right)) {
         const l = anti(n.left)
         return l && bin('/', l, n.right)

@@ -36,8 +36,27 @@ describe('the antiderivative-rules lesson', () => {
     expect(checkAnswer(lesson, 0, '8')).toMatchObject({ ok: true, correct: true })
     expect(checkAnswer(lesson, 0, '6')).toMatchObject({ ok: true, correct: false })
     let s = startPractice(lesson)
-    for (const a of ['8','4','2']) s = next(lesson, submit(lesson, s, a))
+    for (const a of ['8','4','1.0986122886681098']) s = next(lesson, submit(lesson, s, a))
     expect(s.phase).toBe('done')
     expect(score(s)).toBe(3)
+  })
+})
+
+describe('ln antiderivatives in the engine', () => {
+  const f = (t: string) => {
+    const p = parseFunction(t)
+    if (!p.ok) throw new Error(p.message)
+    return p.tree
+  }
+  it('1/x from 1 to 3 is ln 3', () => {
+    expect(exactIntegral(f('1/x'), 1, 3)).toBeCloseTo(Math.log(3), 12)
+  })
+  it('c/(p x + q) uses c ln(p x + q) / p', () => {
+    expect(exactIntegral(f('2/(3x + 1)'), 0, 1)).toBeCloseTo((2 / 3) * Math.log(4), 12)
+  })
+  it('gives null when the log is not defined on the range', () => {
+    expect(exactIntegral(f('1/x'), -2, -1)).toBeNull()
+    expect(exactIntegral(f('1/x'), -1, 1)).toBeNull()
+    expect(exactIntegral(f('1/x^2'), 1, 2)).toBeNull()
   })
 })
