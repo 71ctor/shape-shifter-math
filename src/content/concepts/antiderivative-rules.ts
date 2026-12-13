@@ -14,7 +14,7 @@ export const antiderivativeRules: Concept = {
   "objectives": [
     "Reverse the power rule to find an antiderivative.",
     "Use the constant multiple and sum rules for antiderivatives.",
-    "Know the antiderivatives of cos, sin, exp and 1/x (the lesson practises sin and cos)."
+    "Know the antiderivatives of cos, sin, exp and 1/x."
   ],
   "explanation": {
     "intuition": {
@@ -156,15 +156,15 @@ export const antiderivativeRules: Concept = {
     },
     {
       "kind": "area",
-      "prompt": "Find the exact area under f(x) = sin(x) from 0 to pi. You may type pi.",
-      "expression": "sin(x)",
-      "a": 0,
-      "b": 3.141592653589793,
+      "prompt": "Find the exact area under f(x) = 1/x from 1 to 3. Give a number such as 1.0986.",
+      "expression": "1/x",
+      "a": 1,
+      "b": 3,
       "n": 8,
       "rule": "midpoint",
       "ask": "exact",
-      "answer": 2,
-      "hint": "An antiderivative of sin(x) is -cos(x). Work out -cos(pi) minus -cos(0)."
+      "answer": 1.0986122886681098,
+      "hint": "An antiderivative of 1/x is ln(x). Work out ln(3) minus ln(1)."
     }
   ],
   "applications": [

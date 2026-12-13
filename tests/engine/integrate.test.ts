@@ -86,7 +86,7 @@ describe('antiderivative and exact integrals', () => {
     }
   })
   it('returns no exact value when no antiderivative is known', () => {
-    for (const text of ['tan(x)', 'x*exp(x)', 'sqrt(x)', 'sin(x^2)', '1/x', 'abs(x)']) {
+    for (const text of ['tan(x)', 'x*exp(x)', 'sqrt(x)', 'sin(x^2)', 'abs(x)', '1/x^2', '1/sin(x)']) {
       expect(antiderivative(p(text).tree).ok, text).toBe(false)
       expect(exactIntegral(p(text).tree, 1, 2), text).toBeNull()
     }
