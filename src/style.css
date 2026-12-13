@@ -1129,29 +1129,43 @@ a.button {
 /* Desktop: graphs on the left, the supporting panel on the right. The last row takes the
    spare height, so the right hand panels keep their own size. */
 @media (min-width: 1000px) {
-  .explorer-graphs .graph-panel canvas {
-    aspect-ratio: 2 / 1;
-  }
+  /* Learn and Integration keep the original arrangement: graphs on the left, cards on the right. */
   .explorer-grid {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    grid-template-rows: auto auto 1fr auto;
-  }
-  .ex-input {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: repeat(6, auto) 1fr;
   }
   .explorer-graphs {
     grid-column: 1;
+    grid-row: 1 / 8;
+  }
+  .ex-input, .ex-read, .ex-params, .ex-explain, .ex-saved, .ex-related {
+    grid-column: 2;
+  }
+
+  /* The Explorer: input bar on top, graphs on the left, point readout and explanation on the right. */
+  #explorer .explorer-graphs .graph-panel canvas {
+    aspect-ratio: 2 / 1;
+  }
+  #explorer .explorer-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto auto 1fr auto;
+  }
+  #explorer .ex-input {
+    grid-column: 1 / -1;
+  }
+  #explorer .explorer-graphs {
+    grid-column: 1;
     grid-row: 2 / 4;
   }
-  .ex-read {
+  #explorer .ex-read {
     grid-column: 2;
     grid-row: 2;
   }
-  .ex-explain {
+  #explorer .ex-explain {
     grid-column: 2;
     grid-row: 3;
   }
-  .ex-more {
+  #explorer .ex-more {
     grid-column: 1 / -1;
   }
 }
@@ -1206,6 +1220,10 @@ a.button {
 }
 
 .explorer-graphs .graph-panel canvas {
+  aspect-ratio: 16 / 9; /* Learn and Integration */
+}
+
+#explorer .explorer-graphs .graph-panel canvas {
   aspect-ratio: 4 / 3;
   touch-action: pan-y;
   cursor: crosshair;
@@ -1500,25 +1518,25 @@ html.graph-expanded-open { overflow: hidden; }
 /* Wide screens: f and f' side by side, so moving the point shows both at once without scrolling.
    The legend and the zoom buttons take the full width underneath. */
 @media (min-width: 1200px) {
-  .explorer-graphs {
+  #explorer .explorer-graphs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
   }
-  .explorer-graphs .graph-foot {
+  #explorer .explorer-graphs .graph-foot {
     grid-column: 1 / -1;
   }
-  .explorer-graphs .graph-panel canvas {
+  #explorer .explorer-graphs .graph-panel canvas {
     aspect-ratio: 4 / 3;
   }
   /* The "plain text to copy" line moves under its graph, so both graphs start at the same height. */
-  .explorer-graphs .graph-panel {
+  #explorer .explorer-graphs .graph-panel {
     display: flex;
     flex-direction: column;
   }
-  .explorer-graphs .graph-panel > .graph-expand {
+  #explorer .explorer-graphs .graph-panel > .graph-expand {
     top: 40px; /* below the title, inside the graph, like the one on f(x) */
   }
-  .explorer-graphs .graph-panel .explorer-plain {
+  #explorer .explorer-graphs .graph-panel .explorer-plain {
     order: 5;
     margin-top: var(--s2);
   }
@@ -1534,6 +1552,48 @@ html.graph-expanded-open { overflow: hidden; }
 .ex-explain .explorer-explain-title {
   font-size: 1.25rem;
   font-family: var(--display);
+}
+
+/* Phones: a short header and a slim input, so the first graph is on screen without scrolling. */
+@media (max-width: 600px) {
+  .site-head {
+    margin-bottom: var(--s3);
+    align-items: center;
+  }
+  .site-head h1 {
+    flex-basis: 100%;
+    font-size: 1.6rem;
+  }
+  .site-head .tagline {
+    display: none;
+  }
+  .view-title {
+    margin-bottom: var(--s2);
+  }
+  .mode-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--s1);
+  }
+  .mode-tabs a {
+    flex: none;
+    padding: var(--s1) var(--s3);
+  }
+  #explorer .ex-input {
+    padding: var(--s3) var(--s4);
+  }
+  #explorer .ex-input .explorer-help {
+    display: none;
+  }
+  #explorer .ex-input .explorer-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--s1);
+  }
+  #explorer .ex-input .explorer-chip {
+    flex: none;
+    min-height: 44px;
+  }
 }
 
 /* ---------- About page and footer ---------- */
