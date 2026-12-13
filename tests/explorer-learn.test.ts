@@ -59,6 +59,7 @@ describe('checkAnswer uses the engine', () => {
   })
   it('the stored answers in the content agree with the engine', () => {
     derivative.exercises.forEach((e, i) => {
+      if (e.noSlope) return // answered with the No slope button, see explorer-practice.test.ts
       expect(checkAnswer(derivative, i, String(e.answer)), e.prompt).toMatchObject({ ok: true, correct: true })
     })
   })

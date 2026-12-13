@@ -109,6 +109,9 @@ export const derivative: Concept = {
   exercises: [
     { prompt: 'Find the slope of f(x) = x^2 at x = -2.', expression: 'x^2', x0: -2, answer: -4, hint: 'The derivative is 2x. Put x = -2 in it.' },
     { prompt: 'Find the slope of f(x) = 3x^2 - 2x + 1 at x = 1.', expression: '3x^2 - 2x + 1', x0: 1, answer: 4, hint: 'The derivative is 6x - 2. Put x = 1 in it.' },
+    { prompt: 'Find the slope of f(x) = x^2 - 4x + 3 at x = 2.', expression: 'x^2 - 4x + 3', x0: 2, answer: 0, hint: 'The derivative is 2x - 4. Put x = 2 in it. A slope of 0 means the tangent is flat.' },
+    { prompt: 'Find the slope of f(x) = cos(x) at x = pi/2. You may type -1 or an expression such as -sin(pi/2).', expression: 'cos(x)', x0: Math.PI / 2, answer: -1, hint: 'The derivative of cos(x) is -sin(x). Put x = pi/2 in it.' },
+    { prompt: 'Does f(x) = abs(x) have a slope at x = 0? Type a number, or press No slope here.', expression: 'abs(x)', x0: 0, answer: 0, hint: 'Look at the graph at 0. The left side has slope -1 and the right side has slope 1, so there is a sharp corner.', noSlope: true },
   ],
   applications: [
     { title: 'Speed from position', text: 'If s(t) is the position of a car at time t, then s\'(t) is its speed. A steep position graph means a fast car.' },

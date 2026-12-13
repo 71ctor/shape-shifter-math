@@ -103,6 +103,10 @@ describe('derivative concept: the maths in the content is right', () => {
     }
     for (const e of derivativeConcept.exercises) {
       const t = slopeAt(e.expression, e.x0)
+      if (e.noSlope) {
+        expect(t.kind).not.toBe('tangent')
+        continue
+      }
       expect(t.kind).toBe('tangent')
       if (t.kind === 'tangent') expect(t.slope).toBeCloseTo(e.answer, 9)
     }

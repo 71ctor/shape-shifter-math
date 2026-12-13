@@ -5,8 +5,7 @@ import { STEP_KEYS, type Concept, type StepKey } from '../content/schema.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, viewModel } from './readout.ts'
 import { skipLink } from './skip.ts'
-import { parseRow } from '../lab/parse.ts'
-import { compile, freeVariables } from '../lab/evaluate.ts'
+import { startPractice, submit, reveal, next, scoreLine, NO_SLOPE, MAX_TRIES, type PracticeState } from './practice.ts'
 import { describeStep } from './announce.ts'
 import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
 
@@ -51,52 +50,7 @@ export function lessonSteps(concept: Concept): LessonStep[] {
   })
 }
 
-export type Answer = { ok: true; correct: boolean; expected: number; message: string } | { ok: false; message: string }
-
-export const ANSWER_TOLERANCE = 1e-6 // relative to the slope, at least 1e-6 absolute
-export const MIN_ROUNDED_DECIMALS = 3 // a typed decimal with at least this many places may be a rounded answer
-
-export type ParsedAnswer = { ok: true; value: number; decimals: number | null } | { ok: false; message: string }
-
-// Reads what the learner typed as a constant: 3, -1.5, 1/2, 2/4 or sqrt(2)/2. It uses the site's own parser
-// and evaluator (the text is only read into a tree, never run as code). An answer that uses x or any letter is refused with a clear message.
-// `decimals` is the number of decimal places when the text is a plain decimal, else null.
-export function parseAnswer(typed: string): ParsedAnswer {
-  const text = typed.trim().replace('−', '-').replace(/(\d),(\d)/g, '$1.$2')
-  const hint = 'Type a number, for example 3, -1.5 or 1/2.'
-  if (text === '') return { ok: false, message: hint }
-  const parsed = parseRow(text)
-  if (!parsed.ok || parsed.relation.op !== null) return { ok: false, message: hint }
-  const tree = parsed.relation.left
-  const letters = [...freeVariables(tree)]
-  if (letters.length > 0) return { ok: false, message: `Type a number, not an expression with ${letters[0]}.` }
-  const value = compile(tree)({})
-  if (!Number.isFinite(value)) return { ok: false, message: hint }
-  const plain = /^[-+]?\d*\.(\d+)$/.exec(text)
-  return { ok: true, value, decimals: plain ? plain[1].length : null }
-}
-
-// Checks an answer against the slope the engine finds (derivative at x0), never against a stored string.
-// Correct when it is within ANSWER_TOLERANCE of the slope, or when it is a plain decimal with at least
-// MIN_ROUNDED_DECIMALS places that equals the slope rounded to that many places (0.707 for 0.7071...).
-export function checkAnswer(concept: Concept, exerciseIndex: number, typed: string): Answer {
-  const exercise = concept.exercises[exerciseIndex]
-  const answer = parseAnswer(typed)
-  if (!answer.ok) return answer
-  const store = createExplorerState(exercise.expression)
-  store.setSelectedX(exercise.x0)
-  const s = store.getState()
-  if (!Number.isFinite(s.slope)) return { ok: false, message: 'This exercise has no slope at that point.' }
-  const exact = Math.abs(answer.value - s.slope) <= ANSWER_TOLERANCE * Math.max(1, Math.abs(s.slope))
-  const rounded = answer.decimals !== null && answer.decimals >= MIN_ROUNDED_DECIMALS && Math.abs(answer.value - s.slope) <= 0.5 * Math.pow(10, -answer.decimals) + 1e-12
-  const correct = exact || rounded
-  return {
-    ok: true,
-    correct,
-    expected: s.slope,
-    message: correct ? 'Correct. The engine finds the same slope.' : `Not quite. ${exercise.hint}`,
-  }
-}
+export { parseAnswer, checkAnswer, checkNoSlope, ANSWER_TOLERANCE, MIN_ROUNDED_DECIMALS, type Answer } from './practice.ts'
 
 export interface LearnColors {
   graph: GraphColors
@@ -118,10 +72,17 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
         <div id="learn-body"></div>
         <ul id="learn-extras" class="explorer-related"></ul>
         <form id="learn-practice" class="learn-practice" hidden>
+          <p id="learn-practice-progress" class="explorer-label"></p>
           <label class="explorer-label" for="learn-answer" id="learn-prompt">Your answer</label>
           <input id="learn-answer" class="value-box" type="text" inputmode="decimal" autocomplete="off" aria-describedby="learn-feedback">
-          <button type="submit" class="view-btn">Check my answer</button>
+          <div class="learn-nav" id="learn-practice-buttons">
+            <button type="submit" id="learn-check" class="view-btn">Check my answer</button>
+            <button type="button" id="learn-noslope" class="view-btn">No slope here</button>
+            <button type="button" id="learn-reveal" class="view-btn">Show answer</button>
+          </div>
           <p id="learn-feedback" class="explorer-hint" role="status" aria-live="polite"></p>
+          <button type="button" id="learn-practice-next" class="view-btn" hidden>Next exercise</button>
+          <p id="learn-score" class="explorer-label" tabindex="-1" hidden></p>
         </form>
         <div class="learn-nav">
           <button type="button" id="learn-back" class="view-btn">Back</button>
@@ -144,6 +105,37 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
   const canvas = q<HTMLCanvasElement>('#learn-canvas')
   skipLink(root, () => canvas)
 
+  // The practice step: one exercise at a time, MAX_TRIES tries each (state in practice.ts).
+  let round: PracticeState = startPractice(concept)
+
+  function showPractice(focus: 'input' | 'next' | 'score' | null = null): void {
+    const done = round.phase === 'done'
+    const answered = round.phase === 'answered'
+    const e = concept.exercises[Math.min(round.index, concept.exercises.length - 1)]
+    // The graph shows the exercise, so the learner can look at the curve while answering.
+    store.setExpression(e.expression)
+    store.setSelectedX(e.x0)
+    render()
+    q('#learn-practice-progress').textContent = done ? 'Practice finished' : `Exercise ${round.index + 1} of ${concept.exercises.length}. Try ${Math.min(round.tries + 1, MAX_TRIES)} of ${MAX_TRIES}.`
+    q('#learn-prompt').textContent = done ? 'Your answer' : e.prompt
+    const input = q<HTMLInputElement>('#learn-answer')
+    input.disabled = answered || done
+    for (const id of ['#learn-check', '#learn-noslope', '#learn-reveal']) q<HTMLButtonElement>(id).disabled = answered || done
+    q('#learn-practice-buttons').hidden = done
+    input.hidden = done
+    q('#learn-prompt').hidden = done
+    q('#learn-feedback').textContent = round.feedback
+    const nextBtn = q<HTMLButtonElement>('#learn-practice-next')
+    nextBtn.hidden = !answered
+    nextBtn.textContent = round.index + 1 >= concept.exercises.length ? 'See my score' : 'Next exercise'
+    const scoreEl = q('#learn-score')
+    scoreEl.hidden = !done
+    scoreEl.textContent = done ? scoreLine(round) : ''
+    if (focus === 'input') input.focus()
+    if (focus === 'next') nextBtn.focus()
+    if (focus === 'score') scoreEl.focus()
+  }
+
   function show(i: number, moveFocus: boolean): void {
     index = Math.min(steps.length - 1, Math.max(0, i))
     const step = steps[index]
@@ -154,12 +146,11 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     q('#learn-live').textContent = describeStep(index, steps.length, step.heading)
     q('#learn-body').replaceChildren(...step.paragraphs.map((t) => Object.assign(document.createElement('p'), { textContent: t })))
     q('#learn-extras').replaceChildren(...step.extras.map((t) => Object.assign(document.createElement('li'), { textContent: t })))
-    const practice = q<HTMLFormElement>('#learn-practice')
-    practice.hidden = step.exerciseIndex === null
+    q<HTMLFormElement>('#learn-practice').hidden = step.exerciseIndex === null
     if (step.exerciseIndex !== null) {
-      q('#learn-prompt').textContent = concept.exercises[step.exerciseIndex].prompt
+      round = startPractice(concept)
       q<HTMLInputElement>('#learn-answer').value = ''
-      q('#learn-feedback').textContent = ''
+      showPractice()
     }
     q<HTMLButtonElement>('#learn-back').disabled = index === 0
     q<HTMLButtonElement>('#learn-next').disabled = index === steps.length - 1
@@ -189,11 +180,24 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     if (e.key === 'ArrowRight') { e.preventDefault(); show(index + 1, true) }
     if (e.key === 'ArrowLeft') { e.preventDefault(); show(index - 1, true) }
   })
+  const afterAnswer = () => showPractice(round.phase === 'answered' ? 'next' : 'input')
   q<HTMLFormElement>('#learn-practice').addEventListener('submit', (e) => {
     e.preventDefault()
-    const step = steps[index]
-    if (step.exerciseIndex === null) return
-    q('#learn-feedback').textContent = checkAnswer(concept, step.exerciseIndex, q<HTMLInputElement>('#learn-answer').value).message
+    round = submit(concept, round, q<HTMLInputElement>('#learn-answer').value)
+    afterAnswer()
+  })
+  q('#learn-noslope').addEventListener('click', () => {
+    round = submit(concept, round, NO_SLOPE)
+    afterAnswer()
+  })
+  q('#learn-reveal').addEventListener('click', () => {
+    round = reveal(concept, round)
+    afterAnswer()
+  })
+  q('#learn-practice-next').addEventListener('click', () => {
+    round = next(concept, round)
+    q<HTMLInputElement>('#learn-answer').value = ''
+    showPractice(round.phase === 'done' ? 'score' : 'input')
   })
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => render())
   observer?.observe(canvas)

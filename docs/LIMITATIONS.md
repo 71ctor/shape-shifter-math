@@ -72,7 +72,7 @@ Files: `src/engine/integrate.ts` and `src/explorer/integration.ts`.
 
 Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 
-* Only the derivative lesson exists. The practice step asks the first exercise only.
+* Only the derivative lesson exists. The practice step asks all 5 exercises in order (`src/explorer/practice.ts`): 2 tries each (MAX_TRIES = 2), the hint from the content after the first wrong try, the answer after the second, and a score of right answers on the first try. Progress is not saved between visits. An exercise with no slope, such as abs(x) at 0, is answered with the No slope here button, and every number is wrong.
 * The lesson has its own graph and state. It does not change the Explorer.
 * An answer can be a number or a constant expression such as 1/2, -3/4, 2/4, sqrt(2)/2 or cos(pi/4). It is read with the site's own parser (`parseAnswer` in `src/explorer/learn.ts`) and is never run as code. An answer with x or any letter gets a message.
 * The slope is accepted within 1e-6 (ANSWER_TOLERANCE, relative, at least 1e-6). A plain decimal with at least 3 places (MIN_ROUNDED_DECIMALS) is also accepted when it equals the slope rounded to that many places, so 0.707 is accepted for 0.7071. A decimal with fewer places must match the slope closely.
