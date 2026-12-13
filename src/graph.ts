@@ -4,6 +4,8 @@
 // how far it reaches left and right of the centre (half). It starts at x and y
 // from −10 to 10.
 
+import { MAX_BISECT, poleBetween as poleAt } from './engine/poles.ts'
+
 export type Fn = (x: number) => number
 
 // One line to draw on the graph.
@@ -211,24 +213,12 @@ export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colo
 // Poles and domain edges can sit between two pixel columns. When two neighbours change sign, or one
 // is undefined, the interval is halved up to MAX_BISECT times to see what is really there.
 // All the extra evaluations of one curve share one budget, so a frame stays fast.
-export const MAX_BISECT = 8 // halvings of one interval
+export { MAX_BISECT }
 export const EXTRA_EVALS_MAX = 1200 // extra evaluations of fn for one curve in one frame
 
-// True when f has a pole between xa and xb, whose samples ya and yb differ in sign. It halves the interval
-// and keeps the half where the sign still flips. A zero crossing makes |f| shrink there, a pole makes it grow.
-// `spend` takes one evaluation from the budget and says false when it is used up.
+// True when f has a pole between xa and xb (see poleBetween in engine/poles.ts).
 export function polesBetween(fn: Fn, xa: number, ya: number, xb: number, yb: number, spend: () => boolean): boolean {
-  const before = Math.max(Math.abs(ya), Math.abs(yb))
-  let la = xa, lb = xb, fa = ya, fb = yb
-  for (let i = 0; i < MAX_BISECT; i++) {
-    if (!spend()) return false // no budget: join, as before
-    const m = (la + lb) / 2
-    const fm = fn(m)
-    if (!Number.isFinite(fm)) return true // the function is undefined in between
-    if (fm === 0) return false // an exact zero: a crossing
-    if (Math.sign(fa) * Math.sign(fm) < 0) { lb = m; fb = fm } else { la = m; fa = fm }
-  }
-  return Math.max(Math.abs(fa), Math.abs(fb)) > before
+  return poleAt(fn, xa, ya, xb, yb, spend) !== null
 }
 
 // The last x between a defined x (xGood) and an undefined x (xBad) where fn is still finite.
