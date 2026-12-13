@@ -27,6 +27,7 @@ const MODE_TABS = `<nav class="mode-tabs" aria-label="Explore modes">
 
 // Page layout. The sliders are added into #sliders by createSliders().
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
+  <a class="skip-link" href="#main" id="skip-link">Skip to main content</a>
   <header class="site-head">
     <h1><a href="#library"><img class="logo-mark" src="/logo-mark.svg" alt="" width="40" height="40">Shape Shifter</a></h1>
     <p class="tagline">Change the numbers, watch the graph, learn why.</p>
@@ -38,7 +39,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
   </header>
-  <main id="main">
+  <main id="main" tabindex="-1">
   <section id="view-library" class="view" aria-labelledby="library-title">
     <h2 id="library-title" class="view-title" tabindex="-1">Start here</h2>
     <section class="start-card panel" aria-labelledby="start-title">
@@ -353,6 +354,12 @@ function showView(view: View): void {
   lastHash = location.hash
   route(false)
 }
+
+// The skip link must not change the hash, because the hash picks the page.
+document.querySelector<HTMLAnchorElement>('#skip-link')!.addEventListener('click', (e) => {
+  e.preventDefault()
+  document.querySelector<HTMLElement>('#main')!.focus()
+})
 
 function route(moveFocus: boolean): void {
   const name = location.hash.slice(1).split('?')[0]

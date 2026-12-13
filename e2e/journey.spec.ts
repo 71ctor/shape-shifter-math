@@ -106,3 +106,13 @@ test.describe('Pages and layout', () => {
     expect(errors).toEqual([])
   })
 })
+
+test('the skip link is the first tab stop and moves focus to the page without changing it', async ({ page }) => {
+  await page.goto('/#explorer')
+  await page.keyboard.press('Tab')
+  const skip = page.locator('#skip-link')
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#main')).toBeFocused()
+  expect(new URL(page.url()).hash).toMatch(/^#explorer/)
+})
