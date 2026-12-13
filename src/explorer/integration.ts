@@ -9,7 +9,7 @@ import { toText } from '../engine/derivative.ts'
 import { skipLink } from './skip.ts'
 import { createAnnouncer, toFraction } from './announce.ts'
 import { attachSuperscriptTyping } from '../lab/superscript.ts'
-import { drawGraph, attachRightPan, attachExpand, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
+import { drawGraph, attachPan, attachExpand, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
 
 export interface IntegrationInput {
   text: string
@@ -209,7 +209,7 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
   const announcer = createAnnouncer(q('#int-live'))
   const accCanvas = q<HTMLCanvasElement>('#int-acc-canvas')
   const accX = q<HTMLInputElement>('#int-acc-x')
-  attachRightPan(accCanvas, controls.view, controls.setView, true) // A shares the x range of f
+  attachPan(accCanvas, controls.view, controls.setView, true) // A shares the x range of f
   attachExpand(accCanvas, () => render())
   let accCache: { key: string; result: Accumulation | null } = { key: '', result: null }
 

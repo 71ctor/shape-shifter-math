@@ -93,6 +93,7 @@ export function createLayeredGraph(canvas: HTMLCanvasElement): LayeredGraph {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       for (const curve of overlays) paintCurve(ctx, curve, w, h, view)
       paintPoints(ctx, points, colors, view, w, h)
+      canvas.dispatchEvent(new Event('graphdrawn'))
     },
   }
 }

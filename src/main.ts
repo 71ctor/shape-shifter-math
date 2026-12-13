@@ -83,7 +83,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     ${MODE_TABS}
   <div class="layout">
     <div class="graph-panel">
-      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag with the right mouse button or use the arrow keys to move the view, plus and minus to zoom."></canvas>
+      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag the graph or use the arrow keys to move the view, plus and minus to zoom."></canvas>
       <div class="graph-foot">
         <ul class="legend">
           <li><span class="swatch swatch-mine" aria-hidden="true"></span>Your graph</li>

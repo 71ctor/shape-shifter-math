@@ -2,7 +2,8 @@
 // The student picks f and moves x (slider, or drag on the graph). The page draws
 // the tangent line at that point and shows the slope live, with a short
 // explanation of why it changes. The maths is in maths.ts, the drawing in graph.ts.
-import { drawGraph, attachViewControls, screenToWorld, type GraphColors } from './graph.ts'
+import { drawGraph, attachViewControls, screenToWorld, worldToScreen, type GraphColors } from './graph.ts'
+import { attachInspector } from './graph-inspect.ts'
 import { attachNumberBox } from './sliders.ts'
 import { FUNCTIONS, tangentLine, slopeText, slopeExplanation } from './maths.ts'
 
@@ -47,7 +48,7 @@ export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
           aria-valuemin="${X_MIN}" aria-valuemax="${X_MAX}"
           aria-label="x value, from ${X_MIN} to ${X_MAX}">
       </div>
-      <p class="tip">Tip: you can also drag on the graph to move the point.</p>
+      <p class="tip">Tip: drag the point to move it. Drag the rest of the graph to pan it.</p>
     </section>
     <section class="panel try" aria-labelledby="slope-try-title">
       <h2 id="slope-try-title">Try this</h2>
@@ -76,8 +77,16 @@ export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
     slider.value = String(v)
   }
 
-  // Zoom buttons, wheel and keys. No drag to pan here: dragging moves the point.
-  const viewControls = attachViewControls(canvas, root.querySelector('#slope-view')!, () => render())
+  // Zoom buttons, wheel and keys. Dragging the graph pans it. Dragging the point itself moves the point.
+  const nearPoint = (event: PointerEvent): boolean => {
+    const box = canvas.getBoundingClientRect()
+    const p = worldToScreen(viewControls.view(), x(), FUNCTIONS[select.value].fn(x()), box.width, box.height)
+    return Math.hypot(p.x - (event.clientX - box.left), p.y - (event.clientY - box.top)) <= (event.pointerType === 'mouse' ? 14 : 26)
+  }
+  const viewControls = attachViewControls(canvas, root.querySelector('#slope-view')!, () => render(), {
+    hooks: { claim: nearPoint, onTap: (e) => { keep.stick(e) } },
+  })
+  const keep = attachInspector(canvas, () => viewControls.view(), () => [{ id: select.value, fn: FUNCTIONS[select.value].fn, color: colors().mine }])
 
   // Redraws the curve, the tangent and the point, and updates the slope number.
   function render(): void {
@@ -130,7 +139,8 @@ export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
     render()
   }
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return // right button pans the graph
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (!nearPoint(event)) return // anywhere else the press pans the graph
     dragging = true
     canvas.setPointerCapture(event.pointerId)
     moveTo(event)

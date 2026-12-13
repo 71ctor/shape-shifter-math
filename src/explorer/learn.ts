@@ -13,7 +13,7 @@ import { describeStep } from './announce.ts'
 import { integrationModel, paintRects } from './integration.ts'
 import { parseFunction } from '../engine/expression.ts'
 import { limitAt, describeLimit } from '../engine/limits.ts'
-import { drawGraph, attachRightPan, attachExpand, DEFAULT_VIEW, type GraphColors, type Curve, type Point, type View } from '../graph.ts'
+import { drawGraph, attachPan, attachExpand, DEFAULT_VIEW, type GraphColors, type Curve, type Point, type View } from '../graph.ts'
 
 // What the graph shows on one step: a point and tangent (slope lessons) or rectangles (area lessons).
 export type Scene =
@@ -178,11 +178,11 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     note.append(link, ' first.')
   }
 
-  // Right-drag moves the graph. The shift is forgotten when the scene changes.
+  // Dragging moves the graph. The shift is forgotten when the scene changes.
   let base: View = DEFAULT_VIEW
   let shift = { x: 0, y: 0 }
   const shown = (v: View): View => ({ ...v, cx: v.cx + shift.x, cy: v.cy + shift.y })
-  attachRightPan(canvas, () => shown(base), (v) => {
+  attachPan(canvas, () => shown(base), (v) => {
     shift = { x: v.cx - base.cx, y: v.cy - base.cy }
     render()
   })
