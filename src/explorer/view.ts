@@ -7,6 +7,7 @@ import { createExpressionInput, decideInput, type ParsedFunction } from './input
 import type { ShareState } from './share.ts'
 import { limitAt, limitTable, describeLimit, about, STEPS, TABLE_STEPS } from '../engine/limits.ts'
 import { taylor, taylorError, MAX_DEGREE, type TaylorResult } from '../engine/taylor.ts'
+import { stepPoint, distanceFor, STEP_MS, STEPS_PER_VIEW, type Speed } from './animate.ts'
 import { derivationSteps } from '../engine/steps.ts'
 import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine/keypoints.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
@@ -77,6 +78,17 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
           <h3 id="explorer-read-title" class="explorer-h">At the selected point</h3>
           <label class="explorer-label" for="explorer-x">x (type a value, or click a graph)</label>
           <input id="explorer-x" class="explorer-input" type="number" step="any" min="${-X_LIMIT}" max="${X_LIMIT}" />
+          <div class="play-row" role="group" aria-label="Animate the selected point">
+            <button type="button" id="explorer-play" class="view-btn" aria-pressed="false">Play</button>
+            <button type="button" id="explorer-pause" class="view-btn">Pause</button>
+            <button type="button" id="explorer-play-reset" class="view-btn">Reset point</button>
+            <label for="explorer-speed">Speed</label>
+            <select id="explorer-speed" class="explorer-select">
+              <option value="slow">Slow</option>
+              <option value="medium" selected>Medium</option>
+              <option value="fast">Fast</option>
+            </select>
+          </div>
           <dl class="explorer-readout">
             <div><dt>f(x)</dt><dd id="explorer-fx"></dd></div>
             <div><dt>Slope f′(x)</dt><dd id="explorer-slope"></dd></div>
@@ -426,7 +438,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     top.setAttribute('aria-label', m.topLabel)
     bottom.setAttribute('aria-label', m.bottomLabel)
 
-    announcer.say(describeExplorer(m))
+    if (!playing) announcer.say(describeExplorer(m)) // while playing it would talk without stopping; Pause reads the result
     onShare?.()
     const r = m.readout
     if (document.activeElement !== xBox) xBox.value = String(s.selectedX)
@@ -444,6 +456,59 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   // Drag with a mouse or a finger on either graph: the pointer's x becomes the selected x.
   // Pointer capture keeps the drag going when the pointer leaves the canvas.
   // Only setSelectedX is called, so the derivative is never recomputed while dragging.
+  // Play moves the selected x through the view with the same setSelectedX a manual move uses, so the point,
+  // tangent, slope and f' marker are computed fresh for every frame.
+  const speedBox = q<HTMLSelectElement>('#explorer-speed')
+  const playButton = q<HTMLButtonElement>('#explorer-play')
+  let playing = false
+  let playFrame = 0
+  let playStart: number | null = null // x before the first Play, for Reset point
+  let pos = 0
+  let last = 0
+  const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  function pause(): void {
+    if (!playing) return
+    playing = false
+    cancelAnimationFrame(playFrame)
+    playButton.setAttribute('aria-pressed', 'false')
+    render()
+  }
+  function tick(now: number): void {
+    if (!playing) return
+    if (document.hidden || top.clientWidth === 0) return pause()
+    const s = store.getState()
+    const stepping = reduced()
+    const elapsed = now - last
+    if (s.fn && (!stepping || elapsed >= STEP_MS)) {
+      const [lo, hi] = visibleRange(controls.view())
+      const distance = stepping ? (hi - lo) / STEPS_PER_VIEW : distanceFor(elapsed, speedBox.value as Speed, hi - lo)
+      const f = s.fn
+      const move = stepPoint(pos, distance, lo, hi, (x) => Number.isFinite(f(x)))
+      last = now
+      if (!move) return pause()
+      pos = move.pos
+      if (move.x !== s.selectedX) store.setSelectedX(move.x)
+    }
+    playFrame = requestAnimationFrame(tick)
+  }
+  playButton.addEventListener('click', () => {
+    if (playing || typeof requestAnimationFrame === 'undefined') return
+    playing = true
+    pos = store.getState().selectedX
+    playStart ??= pos
+    last = performance.now()
+    playButton.setAttribute('aria-pressed', 'true')
+    playFrame = requestAnimationFrame(tick)
+  })
+  q('#explorer-pause').addEventListener('click', pause)
+  q('#explorer-play-reset').addEventListener('click', () => {
+    pause()
+    if (playStart !== null) store.setSelectedX(playStart)
+    playStart = null
+  })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
+
   for (const canvas of [top, bottom]) {
     let dragging = false
     let startX = 0
@@ -459,6 +524,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       store.setSelectedX(pointerToX(controls.view(), event.clientX - box.left, box.width))
     }
     canvas.addEventListener('pointerdown', (event) => {
+      pause()
       dragging = true
       startX = store.getState().selectedX
       capture = event.pointerId
@@ -483,6 +549,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     const x = nextX(store.getState().selectedX, event.key, event.shiftKey, controls.view())
     if (x === null) return
     event.preventDefault()
+    pause()
     store.setSelectedX(x)
   })
 
@@ -503,6 +570,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     handle.setAttribute('aria-valuetext', `x = ${r.x}, slope ${r.slope}`)
   }
   xBox.addEventListener('input', () => {
+    pause()
     const v = xBox.valueAsNumber
     if (Number.isFinite(v)) store.setSelectedX(Math.min(X_LIMIT, Math.max(-X_LIMIT, v)))
   })
@@ -537,6 +605,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
 
   // Reset: back to x^2, the point at x = 1, the sliders hidden and the default view.
   q('#explorer-reset').addEventListener('click', () => {
+    pause()
+    playStart = null
+    speedBox.value = 'medium'
     expressionInput.set('x^2')
     secantOn.checked = false
     secondOn.checked = false
@@ -585,6 +656,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   }
   // Values come from decodeShare, which has already checked them. A missing g, secant or f'' means "off".
   function applyShare(share: ShareState): void {
+    pause()
+    playStart = null
     if (share.f !== undefined) expressionInput.set(share.f)
     gBox.value = share.g ?? ''
     gBox.dispatchEvent(new Event('input'))
