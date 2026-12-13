@@ -6,6 +6,7 @@ import { createExpressionInput } from './input.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, describeTop, describeBottom, readout, toNotation } from './readout.ts'
 import { explainSlope, type Level } from '../engine/explain.ts'
+import { createParamControls } from './params.ts'
 import { pointerToX, nextX, visibleRange } from './pointer.ts'
 import { worldToScreen } from '../graph.ts'
 
@@ -45,6 +46,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       </div>
       <div class="explorer-side">
         <section class="panel" aria-label="Function input"><div id="explorer-input-box"></div></section>
+        <section class="panel" aria-label="Parameters"><div id="explorer-params"></div></section>
         <section class="panel" aria-labelledby="explorer-read-title">
           <h3 id="explorer-read-title" class="explorer-h">At the selected point</h3>
           <label class="explorer-label" for="explorer-x">x (type a value, or click a graph)</label>
@@ -84,7 +86,17 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   bottom.tabIndex = 0
   const handle = q<HTMLElement>('#explorer-handle')
 
-  const expressionInput = createExpressionInput(q('#explorer-input-box'), (fn) => store.setExpression(fn.text), store.getState().expression)
+  // Sliders rewrite the box through the same path as typing. Typing or a chip hides them.
+  let fromSliders = false
+  const params = createParamControls(q('#explorer-params'), (text) => {
+    fromSliders = true
+    expressionInput.set(text)
+    fromSliders = false
+  })
+  const expressionInput = createExpressionInput(q('#explorer-input-box'), (fn) => {
+    if (!fromSliders) params.markCustom()
+    store.setExpression(fn.text)
+  }, store.getState().expression)
 
   function render(): void {
     const s = store.getState()
