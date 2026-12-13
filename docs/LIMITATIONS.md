@@ -150,3 +150,8 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 
 * Play moves the selected x from left to right across the visible range (20, 10 or 5 seconds) and starts again at the left edge. With reduced motion it jumps 20 times per width, every 0.8 s. It skips x where f has no value. At a corner there is no tangent, as with a manual move.
 * The screen reader announcement is silent while playing and reads the result on pause. It pauses on drag, keyboard move, typed x, hidden tab or leaving the view. "Reset point" puts x back to where it was before the first Play. The secant has no animation of its own (S-32 uses a slider). Not checked: phone, screen reader, a real reduced motion setting.
+
+## My experiments
+
+* Saved in this browser only (localStorage), at most 50. An entry holds the same text as a share link: f, g, x, view and the toggles (secant, f'', key points, Taylor degree and centre, limit point). Template sliders are not stored, only the function they produced. f, f' and the tangent are computed again on open.
+* If the browser blocks storage the list lasts until the page closes, with a message. Entries that cannot be read are skipped with a message and are dropped at the next save. Not checked: a real private window, phone, screen reader.

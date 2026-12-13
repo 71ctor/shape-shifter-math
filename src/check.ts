@@ -9,6 +9,7 @@
 // "Show me" then sets the simulation to that case.
 // The top half is pure logic, tested in tests/check.test.ts.
 import { CHECK_BANK, pickSet, validPick, type CheckQuestion, type Demo, type SimId } from './questions.ts'
+import { storage } from './storage.ts'
 
 export type { CheckQuestion, Demo, SimId }
 
@@ -151,8 +152,8 @@ export function savedScore(store: Store, sim: SimId): { score: number; answered:
 // cannot (for example while the match activity is running).
 export function createKnowledgeCheck(container: HTMLElement, sim: SimId, onDemo: (demo: Demo) => boolean): void {
   const id = (i: number) => `kc-${sim}-${i}`
-  let set = loadCheckSet(localStorage, sim)
-  saveCheckSet(localStorage, sim, set) // keep the picked set, so a reload shows the same questions
+  let set = loadCheckSet(storage, sim)
+  saveCheckSet(storage, sim, set) // keep the picked set, so a reload shows the same questions
 
   // Builds the panel for the current set. Runs again when a new set is picked.
   function draw(): void {
@@ -198,7 +199,7 @@ export function createKnowledgeCheck(container: HTMLElement, sim: SimId, onDemo:
 
     function setTries(i: number, t: Tries): void {
       set = { ...set, tries: set.tries.map((old, j) => (j === i ? t : old)) }
-      saveCheckSet(localStorage, sim, set)
+      saveCheckSet(storage, sim, set)
     }
 
     // Shows one question in its current state.
@@ -270,7 +271,7 @@ export function createKnowledgeCheck(container: HTMLElement, sim: SimId, onDemo:
     // Restart: a new random set of 4, then focus the first option.
     container.querySelector('.kc-again')!.addEventListener('click', () => {
       set = newCheckSet(sim)
-      saveCheckSet(localStorage, sim, set)
+      saveCheckSet(storage, sim, set)
       draw()
       container.querySelector<HTMLInputElement>('input[type="radio"]')!.focus()
     })

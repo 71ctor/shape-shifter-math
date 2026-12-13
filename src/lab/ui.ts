@@ -9,6 +9,7 @@ import { nearestCurve, roundToPixel } from './trace.ts'
 import { KEYS, applyKey } from './keypad.ts'
 import { loadLab, saveLab, newRow, MAX_ROWS, MAX_CHARS, type LabState, type LabRow } from './store.ts'
 import { PALETTE } from './palette.ts'
+import { storage } from '../storage.ts'
 
 const SAVE_DELAY = 300 // ms after the last edit
 const KEYPOINT_DELAY = 150 // key points are worked out once things stop moving
@@ -54,7 +55,7 @@ export function createGraphLab(
     scheduleKeyPoints()
   }, { pan: true })
 
-  let state: LabState = loadLab(localStorage)
+  let state: LabState = loadLab(storage)
   let sheet: Sheet = analyzeSheet(state.rows, state.sliders)
   let rowPoints = new Map<string, KeyPoint[]>() // key points per row
   let crossPoints: { a: number; b: number; p: KeyPoint }[] = [] // a, b = row numbers (from 1)
@@ -75,7 +76,7 @@ export function createGraphLab(
 
   function save(): void {
     clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => saveLab(localStorage, state), SAVE_DELAY)
+    saveTimer = setTimeout(() => saveLab(storage, state), SAVE_DELAY)
   }
 
   // ---- Reading the rows and drawing ----
