@@ -3,7 +3,7 @@
 //  - createLayeredGraph: paints the backdrop and the curves into an offscreen canvas once, then each
 //    redraw only copies that layer and draws the tangent, the point and the marker on top.
 import {
-  curveSegments, paintBackdrop, paintCurve, paintPoints,
+  curveSegments, paintBackdrop, paintCurve, paintPoints, paintMarks, type Marks,
   type Curve, type Fn, type GraphColors, type Point, type View,
 } from './graph.ts'
 
@@ -45,6 +45,7 @@ export interface LayeredArgs {
   points: Point[]
   colors: GraphColors
   view: View
+  marks?: Marks // part of the still layer, so its values must follow from `key` and `view`
 }
 
 export interface LayeredGraph {
@@ -59,7 +60,7 @@ export function createLayeredGraph(canvas: HTMLCanvasElement): LayeredGraph {
 
   return {
     cache,
-    draw({ key, curves, overlays, points, colors, view }) {
+    draw({ key, curves, overlays, points, colors, view, marks }) {
       const dpr = window.devicePixelRatio || 1
       const w = canvas.clientWidth
       const h = canvas.clientHeight
@@ -71,7 +72,7 @@ export function createLayeredGraph(canvas: HTMLCanvasElement): LayeredGraph {
       const ctx = canvas.getContext('2d')!
       if (w === 0 || h === 0) return
 
-      const sig = [key, w, h, dpr, view.cx, view.cy, view.half, colors.background, colors.grid, colors.axis, colors.label, curves.map((c) => c.color + c.width).join()].join('|')
+      const sig = [key, w, h, dpr, view.cx, view.cy, view.half, colors.background, colors.grid, colors.axis, colors.label, curves.map((c) => c.color + c.width).join(), marks ? JSON.stringify(marks) : ''].join('|')
       if (!layer || sig !== signature) {
         layer ??= document.createElement('canvas')
         layer.width = pw
@@ -79,6 +80,7 @@ export function createLayeredGraph(canvas: HTMLCanvasElement): LayeredGraph {
         const lctx = layer.getContext('2d')!
         lctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         paintBackdrop(lctx, w, h, colors, view)
+        if (marks) paintMarks(lctx, marks, view, w, h)
         curves.forEach((curve, i) => {
           const id = `${key}#${i}`
           paintCurve(lctx, curve, w, h, view, curve.line ? undefined : cache.get(id, curve.fn, view, w, h))

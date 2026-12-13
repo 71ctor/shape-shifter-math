@@ -192,6 +192,38 @@ export function paintBackdrop(ctx: CanvasRenderingContext2D, w: number, h: numbe
   }
 }
 
+// Extra marks behind the curves: shaded ranges where f has no value, and dashed lines for asymptotes.
+export interface Marks {
+  bands: Array<[number, number]> // x ranges to shade
+  vertical: number[] // x of each vertical asymptote
+  horizontal: number[] // y of each horizontal asymptote
+  color: string
+}
+
+export function paintMarks(ctx: CanvasRenderingContext2D, marks: Marks, view: View, w: number, h: number): void {
+  ctx.save()
+  ctx.fillStyle = marks.color
+  ctx.globalAlpha = 0.14
+  for (const [from, to] of marks.bands) {
+    const x0 = worldToScreen(view, from, 0, w, h).x
+    const x1 = worldToScreen(view, to, 0, w, h).x
+    ctx.fillRect(x0, 0, x1 - x0, h)
+  }
+  ctx.globalAlpha = 1
+  ctx.strokeStyle = marks.color
+  ctx.lineWidth = 1.5
+  ctx.setLineDash([8, 6])
+  for (const v of marks.vertical) {
+    const x = worldToScreen(view, v, 0, w, h).x
+    line(ctx, x, 0, x, h)
+  }
+  for (const v of marks.horizontal) {
+    const y = worldToScreen(view, 0, v, w, h).y
+    line(ctx, 0, y, w, y)
+  }
+  ctx.restore()
+}
+
 // Dots: filled circles with a ring in the background colour, so they stand out.
 export function paintPoints(ctx: CanvasRenderingContext2D, points: Point[], colors: GraphColors, view: View, w: number, h: number): void {
   const halfY = view.halfY ?? (view.half * h) / w
