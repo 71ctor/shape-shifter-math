@@ -207,7 +207,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     render()
     const v = controls.view()
     store.setView({ xMin: v.cx - v.half, xMax: v.cx + v.half, yMin: v.cy - v.half, yMax: v.cy + v.half })
-  }, { pan: false, linked: [bottom, secondCanvas] })
+  }, { linked: [bottom, secondCanvas] })
   bottom.tabIndex = 0
   const handle = q<HTMLElement>('#explorer-handle')
   skipLink(root, () => handle)

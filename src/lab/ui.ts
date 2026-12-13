@@ -53,7 +53,7 @@ export function createGraphLab(
   const view = attachViewControls(canvas, root.querySelector('#lab-view')!, () => {
     draw()
     scheduleKeyPoints()
-  }, { pan: true })
+  })
 
   let state: LabState = loadLab(storage)
   let sheet: Sheet = analyzeSheet(state.rows, state.sliders)

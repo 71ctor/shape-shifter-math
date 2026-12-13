@@ -13,7 +13,7 @@ import { describeStep } from './announce.ts'
 import { integrationModel, paintRects } from './integration.ts'
 import { parseFunction } from '../engine/expression.ts'
 import { limitAt, describeLimit } from '../engine/limits.ts'
-import { drawGraph, attachRightPan, DEFAULT_VIEW, type GraphColors, type Curve, type Point, type View } from '../graph.ts'
+import { drawGraph, attachRightPan, attachExpand, DEFAULT_VIEW, type GraphColors, type Curve, type Point, type View } from '../graph.ts'
 
 // What the graph shows on one step: a point and tangent (slope lessons) or rectangles (area lessons).
 export type Scene =
@@ -186,6 +186,8 @@ export function createLearn(root: HTMLElement, concepts: readonly Concept[], col
     shift = { x: v.cx - base.cx, y: v.cy - base.cy }
     render()
   })
+
+  attachExpand(canvas, () => render())
 
   function setScene(scene: Scene): void {
     shift = { x: 0, y: 0 }

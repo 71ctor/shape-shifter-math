@@ -260,15 +260,6 @@ p {
   font-size: var(--t-sm);
 }
 
-/* The main graph can be dragged with the mouse to pan. Touch keeps its normal
-   behaviour, so a one-finger drag scrolls the page. */
-#graph.can-pan {
-  cursor: grab;
-}
-
-#graph.can-pan:active {
-  cursor: grabbing;
-}
 
 .legend {
   display: flex;
@@ -638,9 +629,6 @@ select {
   }
 }
 
-#lab-graph.can-pan {
-  cursor: grab;
-}
 
 .lab-rows {
   display: grid;
@@ -1378,3 +1366,44 @@ a.button {
 canvas.panning {
   cursor: grabbing;
 }
+
+/* Expand button: the graph panel fills the window. */
+.graph-panel { position: relative; }
+.explorer-canvas-wrap { position: relative; }
+.graph-expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink, inherit);
+  background: var(--card);
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  cursor: pointer;
+}
+html.graph-expanded-open { overflow: hidden; }
+.graph-panel.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  padding: var(--s4, 1rem);
+  overflow: auto;
+  background: var(--card);
+}
+.graph-panel.expanded canvas {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: auto;
+}
+.graph-panel.expanded .explorer-canvas-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+.graph-panel.expanded .explorer-canvas-wrap canvas { height: 100%; }

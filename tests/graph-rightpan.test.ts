@@ -26,4 +26,16 @@ describe('right-button pan', () => {
     expect(read('explorer/view.ts')).toMatch(/event\.button !== 0\) return/)
     expect(read('slope.ts')).toMatch(/event\.button !== 0\) return/)
   })
+  it('has no left-button pan any more', () => {
+    const g = read('graph.ts')
+    expect(g).not.toMatch(/can-pan/)
+    expect(g).not.toMatch(/event\.button !== 0\) return\n\s+last =/)
+  })
+  it('adds an Expand button to every graph panel', () => {
+    expect(read('graph.ts')).toMatch(/export function attachExpand/)
+    expect(read('graph.ts')).toMatch(/attachExpand\(canvas, onChange\)/)
+    expect(read('graph.ts')).toMatch(/for \(const other of options\.linked/)
+    expect(read('explorer/integration.ts')).toMatch(/attachExpand\(accCanvas/)
+    expect(read('explorer/learn.ts')).toMatch(/attachExpand\(canvas/)
+  })
 })

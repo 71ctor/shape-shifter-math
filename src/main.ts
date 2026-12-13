@@ -67,7 +67,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <h2 id="transform-title" class="view-title" tabindex="-1">Transform a function <span class="level">Beginner</span></h2>
   <div class="layout">
     <div class="graph-panel">
-      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag with the mouse or use the arrow keys to move the view, plus and minus to zoom."></canvas>
+      <canvas id="graph" role="img" aria-label="Graph of the function. A text description is under the equation. Drag with the right mouse button or use the arrow keys to move the view, plus and minus to zoom."></canvas>
       <div class="graph-foot">
         <ul class="legend">
           <li><span class="swatch swatch-mine" aria-hidden="true"></span>Your graph</li>
@@ -161,7 +161,7 @@ function readColors(): { graph: GraphColors; mine: string; start: string; target
 let colors = readColors()
 
 // Zoom buttons, mouse wheel, drag to pan and keys for the main graph.
-const graphView = attachViewControls(canvas, document.querySelector('#graph-view')!, () => render(), { pan: true })
+const graphView = attachViewControls(canvas, document.querySelector('#graph-view')!, () => render())
 
 // Redraws everything from the current dropdown and slider values.
 // In free play the dashed line is the original f. In the quiz it is the target.

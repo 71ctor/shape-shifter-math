@@ -9,7 +9,7 @@ import { toText } from '../engine/derivative.ts'
 import { skipLink } from './skip.ts'
 import { createAnnouncer, toFraction } from './announce.ts'
 import { attachSuperscriptTyping } from '../lab/superscript.ts'
-import { drawGraph, attachRightPan, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
+import { drawGraph, attachRightPan, attachExpand, worldToScreen, DEFAULT_VIEW, attachViewControls, type GraphColors, type Curve, type View } from '../graph.ts'
 
 export interface IntegrationInput {
   text: string
@@ -204,12 +204,13 @@ export function createIntegration(root: HTMLElement, colors: () => IntegrationCo
   const rule = q<HTMLSelectElement>('#int-rule')
   const range = q<HTMLInputElement>('#int-n')
   const nBox = q<HTMLInputElement>('#int-n-box')
-  const controls = attachViewControls(canvas, q('#int-bar'), () => render(), { pan: true })
+  const controls = attachViewControls(canvas, q('#int-bar'), () => render())
   let last: IntegrationModel = { ok: false, message: '' }
   const announcer = createAnnouncer(q('#int-live'))
   const accCanvas = q<HTMLCanvasElement>('#int-acc-canvas')
   const accX = q<HTMLInputElement>('#int-acc-x')
   attachRightPan(accCanvas, controls.view, controls.setView, true) // A shares the x range of f
+  attachExpand(accCanvas, () => render())
   let accCache: { key: string; result: Accumulation | null } = { key: '', result: null }
 
   // A shares the view of the f graph (so the x positions line up) and is rebuilt only when f, a or the range change.

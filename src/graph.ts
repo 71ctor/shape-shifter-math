@@ -393,7 +393,7 @@ function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number,
 }
 
 // ---------------------------------------------------------------------------
-// View controls: zoom buttons, mouse wheel, drag to pan, and keys.
+// View controls: zoom buttons, mouse wheel, right-button drag to pan, and keys.
 
 const ZOOM_STEP = 1.25
 
@@ -432,15 +432,14 @@ export function attachRightPan(
 
 
 // Adds Zoom in, Zoom out and Reset view buttons into `bar`, and wheel and key
-// handling on the canvas. The right mouse button always pans (also on `linked` canvases that share
-// the x range). `pan: true` also lets the student drag the graph with the left button.
-// (Simulation 2 turns that off, because dragging there moves the point.)
+// handling on the canvas. Only the right mouse button pans (also on `linked` canvases that share
+// the x range), because the left button moves the selected point. It also adds an Expand button.
 // `onChange` runs after every change, so the page can redraw.
 export function attachViewControls(
   canvas: HTMLCanvasElement,
   bar: HTMLElement,
   onChange: () => void,
-  options: { pan: boolean; linked?: HTMLCanvasElement[] },
+  options: { linked?: HTMLCanvasElement[] } = {},
 ): { view: () => View; setView: (v: View) => void } {
   let view = DEFAULT_VIEW
 
@@ -480,32 +479,6 @@ export function attachViewControls(
     { passive: false },
   )
 
-  // Drag to pan, with the mouse only: the graph follows the pointer.
-  // On touch screens a one-finger drag scrolls the page instead
-  // (the arrow keys and the buttons still move and zoom the view).
-  if (options.pan) {
-    let last: { x: number; y: number } | null = null
-    canvas.classList.add('can-pan')
-    canvas.addEventListener('pointerdown', (event) => {
-      if (event.pointerType !== 'mouse' || event.button !== 0) return
-      last = { x: event.clientX, y: event.clientY }
-      canvas.setPointerCapture(event.pointerId)
-    })
-    canvas.addEventListener('pointermove', (event) => {
-      if (!last) return
-      const box = canvas.getBoundingClientRect()
-      const perPixel = (2 * view.half) / box.width
-      set(panView(view, -(event.clientX - last.x) * perPixel, (event.clientY - last.y) * perPixel), false)
-      last = { x: event.clientX, y: event.clientY }
-    })
-    const stop = () => {
-      if (last) caption()
-      last = null
-    }
-    canvas.addEventListener('pointerup', stop)
-    canvas.addEventListener('pointercancel', stop)
-  }
-
   // Right-drag pans every graph. The linked canvases (the derivative graph) move the x range only.
   attachRightPan(canvas, () => view, (v) => set(v, false))
   for (const other of options.linked ?? []) attachRightPan(other, () => view, (v) => set(v, false), true)
@@ -531,8 +504,47 @@ export function attachViewControls(
     set(action())
   })
 
+  attachExpand(canvas, onChange)
+  for (const other of options.linked ?? []) attachExpand(other, onChange)
+
   caption()
   // Sets the view from outside (a shared link). The numbers are kept inside the zoom and pan limits.
   const setView = (v: View) => set({ cx: clamp(v.cx, -MAX_CENTRE, MAX_CENTRE), cy: clamp(v.cy, -MAX_CENTRE, MAX_CENTRE), half: clamp(v.half, MIN_HALF, MAX_HALF) })
   return { view: () => view, setView }
+}
+
+// ---------------------------------------------------------------------------
+// Expand: a button on the graph that fills the window with its panel. Escape or the button closes it.
+// `redraw` runs after the size changes, so the canvas is drawn again at the new size.
+export function attachExpand(canvas: HTMLCanvasElement, redraw: () => void): void {
+  const panel = canvas.closest<HTMLElement>('.graph-panel')
+  const holder = canvas.parentElement
+  if (!panel || !holder) return
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'graph-expand'
+  const label = (open: boolean) => {
+    button.textContent = open ? 'Close full view' : 'Expand'
+    button.setAttribute('aria-label', open ? 'Close the full view of this graph' : 'Expand this graph to the full window')
+    button.setAttribute('aria-expanded', String(open))
+  }
+  label(false)
+  const set = (open: boolean) => {
+    panel.classList.toggle('expanded', open)
+    document.documentElement.classList.toggle('graph-expanded-open', open)
+    label(open)
+    redraw()
+    requestAnimationFrame(() => {
+      redraw()
+      window.dispatchEvent(new Event('resize'))
+    })
+  }
+  button.addEventListener('click', () => set(!panel.classList.contains('expanded')))
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && panel.classList.contains('expanded')) {
+      set(false)
+      button.focus()
+    }
+  })
+  holder.append(button)
 }
