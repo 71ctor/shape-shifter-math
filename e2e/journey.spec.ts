@@ -261,6 +261,33 @@ test('a Graph Lab link opens the same formulas on a fresh page', async ({ page, 
   expect(link).toContain('#lab?f=')
   const fresh = await context.newPage()
   await fresh.goto(link)
-  await expect(fresh.locator('.lab-input').first()).toHaveValue('y = x^3 - 3x')
+  await expect(fresh.locator('.lab-input').first()).toHaveValue('y = x³ - 3x')
   expect(new URL(fresh.url()).hash).toBe('#lab')
+})
+
+test('Graph Lab shows powers as superscripts and the keypad has tabs', async ({ page, isMobile }) => {
+  await page.goto('/#lab')
+  await page.locator('#lab-clear').click()
+  const input = page.locator('.lab-input').first()
+  await input.pressSequentially('x^2')
+  await expect(input).toHaveValue('x²')
+  await expect(page.locator('#lab-summary')).toContainText('Plotted: x²')
+  await page.locator('#lab-keypad-toggle').click()
+  const pad = page.locator('#lab-keypad')
+  await expect(pad).toBeVisible()
+  await input.fill('')
+  await pad.getByRole('button', { name: 'x squared' }).click()
+  await expect(input).toHaveValue('²')
+  await pad.getByRole('button', { name: 'fraction' }).click()
+  await expect(input).toHaveValue('²()/()')
+  await pad.getByRole('tab', { name: 'Functions' }).click()
+  await expect(pad.getByRole('button', { name: 'inverse sine' })).toBeVisible()
+  await pad.getByRole('tab', { name: 'Letters' }).click()
+  await expect(pad.getByRole('button', { name: 'b', exact: true })).toBeVisible()
+  const box = await pad.boundingBox()
+  expect(box!.width).toBeGreaterThan(isMobile ? 300 : 500) // a wide panel, not a tall grid
+  if (!isMobile) {
+    const graph = await page.locator('#lab-graph').boundingBox()
+    expect(box!.y).toBeGreaterThan(graph!.y + graph!.height - 2) // docked under the graph
+  }
 })

@@ -6,7 +6,8 @@ import { attachNumberBox, clampExact } from '../sliders.ts'
 import { analyzeSheet, DEFAULT_SLIDER, type Sheet, type Slider } from './sheet.ts'
 import { zeros, extrema, crossings, yIntercept, type KeyPoint } from './keypoints.ts'
 import { nearestCurve, roundToPixel } from './trace.ts'
-import { KEYS, applyKey } from './keypad.ts'
+import { TABS, NUMBERS, OPERATORS, applyKey, type Key } from './keypad.ts'
+import { attachSuperscriptTyping, toSuperscripts } from './superscript.ts'
 import { loadLab, saveLab, newRow, MAX_ROWS, MAX_CHARS, type LabState, type LabRow } from './store.ts'
 import { PALETTE } from './palette.ts'
 import { storage } from '../storage.ts'
@@ -38,7 +39,6 @@ export function createGraphLab(
         <button type="button" id="lab-share">Copy link</button>
         <button type="button" id="lab-clear">Clear all</button>
       </div>
-      <div id="lab-keypad" class="lab-keypad" role="group" aria-label="Maths keypad" hidden></div>
       <p id="lab-summary" class="lab-summary" aria-live="polite"></p>
     </section>
     <div class="lab-graph graph-panel">
@@ -48,6 +48,7 @@ export function createGraphLab(
         <div class="view-controls" id="lab-view" role="group" aria-label="Graph view"></div>
       </div>
     </div>
+    <div id="lab-keypad" class="lab-keypad panel" role="group" aria-label="Maths keypad" hidden></div>
   `
   const rowsEl = root.querySelector<HTMLOListElement>('#lab-rows')!
   const addButton = root.querySelector<HTMLButtonElement>('#lab-add')!
@@ -191,7 +192,7 @@ export function createGraphLab(
   function updateSummary(): void {
     const plotted = visibleCurves().map((c) => state.rows[c.n - 1].text.trim())
     const errors = state.rows.filter((row) => sheet.rows.get(row.id)?.kind === 'error').length
-    const parts = [plotted.length ? `Plotted: ${plotted.join(', ')}.` : 'Nothing plotted yet.']
+    const parts = [plotted.length ? `Plotted: ${toSuperscripts(plotted.join(', '))}.` : 'Nothing plotted yet.']
     for (const c of crossPoints.slice(0, MAX_LISTED)) parts.push(`Curves ${c.a} and ${c.b} cross at ${pt(c.p)}.`)
     if (crossPoints.length > MAX_LISTED) parts.push(`And ${crossPoints.length - MAX_LISTED} more crossings.`)
     if (errors) parts.push(errors === 1 ? '1 formula has an error.' : `${errors} formulas have errors.`)
@@ -223,7 +224,8 @@ export function createGraphLab(
     input.maxLength = MAX_CHARS
     input.spellcheck = false
     input.autocomplete = 'off'
-    input.value = row.text
+    input.value = toSuperscripts(row.text) // x^2 shows as x²
+    attachSuperscriptTyping(input)
     input.setAttribute('aria-describedby', `lab-err-${n} lab-pts-${n}`)
     if (!keypadEl.hidden) input.setAttribute('inputmode', 'none') // the on-screen keypad replaces the phone keyboard
 
@@ -530,28 +532,69 @@ export function createGraphLab(
 
   // ---- Keypad ----
 
-  function buildKeypad(): void {
-    keypadEl.replaceChildren(
-      ...KEYS.map((keys) => {
-        const line = document.createElement('div')
-        line.className = 'lab-keyrow'
-        for (const key of keys) {
-          const b = document.createElement('button')
-          b.type = 'button'
-          b.className = 'lab-key'
-          b.textContent = key.label
-          b.setAttribute('aria-label', key.aria)
-          // Keep the caret in the formula box: the key never takes focus from it with a mouse or finger.
-          b.addEventListener('pointerdown', (e) => e.preventDefault())
-          b.addEventListener('click', () => pressKey(key))
-          line.append(b)
-        }
-        return line
-      }),
-    )
+  let tabId: (typeof TABS)[number]['id'] = 'main'
+
+  function keyButton(key: Key): HTMLButtonElement {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = `lab-key key-${key.kind}`
+    b.textContent = key.label
+    b.setAttribute('aria-label', key.aria)
+    // Keep the caret in the formula box: the key never takes focus from it with a mouse or finger.
+    b.addEventListener('pointerdown', (e) => e.preventDefault())
+    b.addEventListener('click', () => pressKey(key))
+    return b
   }
 
-  function pressKey(key: (typeof KEYS)[number][number]): void {
+  function block(className: string, label: string, keys: Key[]): HTMLDivElement {
+    const el = document.createElement('div')
+    el.className = `kp-block ${className}`
+    el.setAttribute('role', 'group')
+    el.setAttribute('aria-label', label)
+    el.append(...keys.map(keyButton))
+    return el
+  }
+
+  function buildKeypad(): void {
+    const tabs = document.createElement('div')
+    tabs.className = 'kp-tabs'
+    tabs.setAttribute('role', 'tablist')
+    tabs.setAttribute('aria-label', 'Keypad pages')
+    for (const t of TABS) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'kp-tab'
+      b.id = `kp-tab-${t.id}`
+      b.textContent = t.label
+      b.setAttribute('role', 'tab')
+      b.setAttribute('aria-label', t.aria)
+      b.setAttribute('aria-selected', String(t.id === tabId))
+      b.tabIndex = t.id === tabId ? 0 : -1
+      b.addEventListener('pointerdown', (e) => e.preventDefault())
+      b.addEventListener('click', () => {
+        tabId = t.id
+        buildKeypad()
+        keypadEl.querySelector<HTMLButtonElement>(`#kp-tab-${t.id}`)?.focus({ preventScroll: true })
+      })
+      b.addEventListener('keydown', (e) => {
+        const i = TABS.findIndex((x) => x.id === t.id)
+        const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1
+        if (next < 0) return
+        e.preventDefault()
+        tabs.querySelectorAll<HTMLButtonElement>('.kp-tab')[(next + TABS.length) % TABS.length].click()
+      })
+      tabs.append(b)
+    }
+    const tab = TABS.find((t) => t.id === tabId)!
+    const body = document.createElement('div')
+    body.className = 'kp-body'
+    body.setAttribute('role', 'tabpanel')
+    body.setAttribute('aria-labelledby', `kp-tab-${tabId}`)
+    body.append(block('kp-left', tab.aria, tab.keys), block('kp-nums', 'Digits', NUMBERS), block('kp-ops', 'Operators and editing', OPERATORS))
+    keypadEl.replaceChildren(tabs, body)
+  }
+
+  function pressKey(key: Key): void {
     const input = lastInput && lastInput.isConnected ? lastInput : rowsEl.querySelector<HTMLInputElement>('.lab-input')
     if (!input) return
     if (key.action === 'enter') {
@@ -565,12 +608,14 @@ export function createGraphLab(
     if (next.value.length > MAX_CHARS) return
     input.value = next.value
     input.setSelectionRange(next.caret, next.caret)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    // Typed keys look like typing (so ^2 becomes ² and a digit joins a power); delete and move keys do not.
+    input.dispatchEvent(key.insert !== undefined && !key.action ? new InputEvent('input', { bubbles: true, data: key.insert }) : new Event('input', { bubbles: true }))
   }
 
   keypadToggle.addEventListener('click', () => {
-    const open = keypadEl.hidden
+    const open = keypadEl.hidden === true
     keypadEl.hidden = !open
+    root.classList.toggle('lab-keys-open', open)
     keypadToggle.setAttribute('aria-expanded', String(open))
     // With the keypad open, phones do not need their own keyboard.
     rowsEl.querySelectorAll('.lab-input').forEach((el) => (open ? el.setAttribute('inputmode', 'none') : el.removeAttribute('inputmode')))
