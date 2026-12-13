@@ -10,6 +10,7 @@ import { CONCEPTS, getConcept } from '../content/index.ts'
 import { DEFAULT_X } from './pointer.ts'
 import type { Level } from '../engine/explain.ts'
 import { createParamControls } from './params.ts'
+import { parseFunction } from '../engine/expression.ts'
 import { pointerToX, nextX, visibleRange } from './pointer.ts'
 import { worldToScreen } from '../graph.ts'
 
@@ -98,10 +99,17 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
 
   // Sliders rewrite the box through the same path as typing. Typing or a chip hides them.
   let fromSliders = false
+  let ghost: ((x: number) => number) | null = null
+  let ghostText = ''
   const params = createParamControls(q('#explorer-params'), (text) => {
     fromSliders = true
     expressionInput.set(text)
     fromSliders = false
+  }, (base) => {
+    ghostText = base ?? ''
+    const parsed = base ? parseFunction(base) : null
+    ghost = parsed && parsed.ok ? parsed.fn : null
+    render()
   })
   const expressionInput = createExpressionInput(q('#explorer-input-box'), (fn) => {
     if (!fromSliders) params.markCustom()
@@ -114,11 +122,13 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     const spec = drawSpec(s)
     const view = controls.view()
     const topCurves: Curve[] = [{ fn: spec.top.curve, color: c.f, width: 3 }]
+    // The original base curve, dashed and grey, drawn first so the transformed curve sits on top.
+    if (ghost) topCurves.unshift({ fn: ghost, color: c.graph.label, width: 2, dashed: true })
     const topOverlays: Curve[] = spec.top.tangent && spec.top.tangentLine
       ? [{ fn: spec.top.tangent, line: spec.top.tangentLine, color: c.tangent, width: 2.5, dashed: true }]
       : []
     const topPoints: Point[] = spec.top.point ? [{ ...spec.top.point, color: c.tangent, shape: 'circle' }] : []
-    topGraph.draw({ key: `f:${s.expression}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
+    topGraph.draw({ key: `f:${s.expression}|ghost:${ghostText}`, curves: topCurves, overlays: topOverlays, points: topPoints, colors: c.graph, view })
     placeHandle(spec.top.point, view)
 
     const bottomCurves: Curve[] = spec.bottom.curve ? [{ fn: spec.bottom.curve, color: c.derivative, width: 2 }] : []

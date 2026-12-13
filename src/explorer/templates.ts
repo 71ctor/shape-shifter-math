@@ -9,6 +9,7 @@ export interface ParamSpec {
   max: number
   step: number
   default: number
+  help?: (v: number) => string // one line saying what this slider does at its current value
 }
 
 export interface Template {
@@ -16,6 +17,8 @@ export interface Template {
   label: string // shown in the picker, for example "a x² + b x + c"
   params: ParamSpec[]
   build: (p: Record<string, number>) => string
+  base?: string // the untransformed curve, drawn as a dashed ghost
+  problem?: (p: Record<string, number>) => string | null // a clear message when the values make no graph
 }
 
 const spec = (name: string, label: string, def: number): ParamSpec => ({ name, label, min: -10, max: 10, step: 0.1, default: def })
@@ -71,6 +74,46 @@ export const TEMPLATES: Template[] = [
     },
   },
 ]
+
+// Transformations: a f(b (x - h)) + k for a short list of base functions.
+const BASES: Array<{ id: string; label: string; base: string; wrap: (u: string) => string }> = [
+  { id: 'x2', label: 'x²', base: 'x^2', wrap: (u) => (u === 'x' ? 'x^2' : `(${u})^2`) },
+  { id: 'sin', label: 'sin(x)', base: 'sin(x)', wrap: (u) => `sin(${u})` },
+  { id: 'exp', label: 'exp(x)', base: 'exp(x)', wrap: (u) => `exp(${u})` },
+  { id: 'abs', label: 'abs(x)', base: 'abs(x)', wrap: (u) => `abs(${u})` },
+]
+
+const TRANSFORM_PARAMS: ParamSpec[] = [
+  { ...spec('a', 'a', 1), help: (v) => (v === 0 ? 'a = 0 flattens the graph to a line.' : `a stretches the graph up and down by ${num(Math.abs(v))}${v < 0 ? ' and flips it upside down' : ''}.`) },
+  { ...spec('b', 'b', 1), help: (v) => (v === 0 ? 'b cannot be 0: the graph would not depend on x.' : `b squeezes the graph sideways by ${num(Math.abs(v))}${v < 0 ? ' and flips it left to right' : ''}.`) },
+  { ...spec('h', 'h', 0), help: (v) => `h moves the graph ${v < 0 ? 'left' : 'right'} by ${num(Math.abs(v))}.`.replace('right by 0.', 'nowhere.') },
+  { ...spec('k', 'k', 0), help: (v) => `k moves the graph ${v < 0 ? 'down' : 'up'} by ${num(Math.abs(v))}.`.replace('up by 0.', 'nowhere.') },
+]
+
+// The inside b (x - h), written the short way.
+function inside({ b, h }: Record<string, number>): string {
+  const bb = Number(b.toFixed(4))
+  const hh = Number(h.toFixed(4))
+  const shifted = hh === 0 ? 'x' : `(x ${hh < 0 ? '+' : '-'} ${num(Math.abs(hh))})`
+  if (bb === 1) return shifted === 'x' ? 'x' : shifted.slice(1, -1)
+  return term(bb, shifted)
+}
+
+export function transformText(baseId: string, p: Record<string, number>): string {
+  const base = BASES.find((x) => x.id === baseId)!
+  return sum([term(p.a, base.wrap(inside(p))), term(p.k, '')])
+}
+
+for (const base of BASES) {
+  TEMPLATES.push({
+    id: `transform-${base.id}`,
+    label: `a·f(b(x − h)) + k, f = ${base.label}`,
+    params: TRANSFORM_PARAMS,
+    base: base.base,
+    build: (p) => transformText(base.id, p),
+    problem: ({ b }) => (Number(b.toFixed(4)) === 0 ? 'b = 0 makes the graph the same at every x. Move b away from 0 to see the transformation.' : null),
+  })
+}
 
 export const CUSTOM = 'custom'
 

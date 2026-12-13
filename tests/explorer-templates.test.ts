@@ -69,7 +69,7 @@ describe('text, curve and derivative always use the same values', () => {
     gaussian: (p, x) => -2 * p.a * p.b * x * Math.exp(-p.b * x * x),
   }
   const values = [-7.5, -2, -0.5, 0, 0.3, 1, 3.7]
-  for (const t of TEMPLATES) {
+  for (const t of TEMPLATES.filter((x) => !x.base)) {
     it(t.id, () => {
       for (const a of values) {
         for (const b of values) {
