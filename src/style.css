@@ -1373,3 +1373,8 @@ a.button {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Right-button drag pans every graph, so the browser menu is off there. */
+canvas.panning {
+  cursor: grabbing;
+}

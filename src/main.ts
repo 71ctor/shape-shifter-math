@@ -1,6 +1,7 @@
 // main.ts: builds the page (concept library, Simulation 1, Simulation 2) and connects the parts.
 import './style.css'
 import { drawGraph, attachViewControls, type GraphColors } from './graph.ts'
+import { prettifyPowers } from './prettify.ts'
 import { createSliders, DEFAULTS, type Params } from './sliders.ts'
 import { FUNCTIONS, transform, equationText, describeGraph } from './maths.ts'
 import { createQuiz } from './quiz.ts'
@@ -440,3 +441,6 @@ document.querySelector('#hint-hide')!.addEventListener('click', () => {
   hintBoxFrame.hidden = true
   hintButton.focus()
 })
+
+// Powers in the page text read as x², not x^2.
+prettifyPowers(document.querySelector<HTMLElement>('#app')!)

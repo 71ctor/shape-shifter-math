@@ -130,6 +130,7 @@ export function createSlopeSim(root: HTMLElement, colors: () => SimColors) {
     render()
   }
   canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return // right button pans the graph
     dragging = true
     canvas.setPointerCapture(event.pointerId)
     moveTo(event)

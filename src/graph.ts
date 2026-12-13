@@ -397,15 +397,50 @@ function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number,
 
 const ZOOM_STEP = 1.25
 
+// Right-button drag pans a graph. The browser menu is turned off on the canvas so the drag is not
+// interrupted. Left button and touch are left alone, so moving a point still works.
+// `get` and `set` read and write the view. `xOnly` keeps the vertical position (for linked graphs).
+export function attachRightPan(
+  canvas: HTMLCanvasElement,
+  get: () => View,
+  set: (v: View) => void,
+  xOnly = false,
+): void {
+  let last: { x: number; y: number } | null = null
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault())
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 2) return
+    last = { x: event.clientX, y: event.clientY }
+    canvas.setPointerCapture(event.pointerId)
+    canvas.classList.add('panning')
+  })
+  canvas.addEventListener('pointermove', (event) => {
+    if (!last) return
+    const view = get()
+    const box = canvas.getBoundingClientRect()
+    const perPixel = (2 * view.half) / box.width
+    set(panView(view, -(event.clientX - last.x) * perPixel, xOnly ? 0 : (event.clientY - last.y) * perPixel))
+    last = { x: event.clientX, y: event.clientY }
+  })
+  const stop = () => {
+    last = null
+    canvas.classList.remove('panning')
+  }
+  canvas.addEventListener('pointerup', stop)
+  canvas.addEventListener('pointercancel', stop)
+}
+
+
 // Adds Zoom in, Zoom out and Reset view buttons into `bar`, and wheel and key
-// handling on the canvas. `pan: true` also lets the student drag the graph.
+// handling on the canvas. The right mouse button always pans (also on `linked` canvases that share
+// the x range). `pan: true` also lets the student drag the graph with the left button.
 // (Simulation 2 turns that off, because dragging there moves the point.)
 // `onChange` runs after every change, so the page can redraw.
 export function attachViewControls(
   canvas: HTMLCanvasElement,
   bar: HTMLElement,
   onChange: () => void,
-  options: { pan: boolean },
+  options: { pan: boolean; linked?: HTMLCanvasElement[] },
 ): { view: () => View; setView: (v: View) => void } {
   let view = DEFAULT_VIEW
 
@@ -470,6 +505,11 @@ export function attachViewControls(
     canvas.addEventListener('pointerup', stop)
     canvas.addEventListener('pointercancel', stop)
   }
+
+  // Right-drag pans every graph. The linked canvases (the derivative graph) move the x range only.
+  attachRightPan(canvas, () => view, (v) => set(v, false))
+  for (const other of options.linked ?? []) attachRightPan(other, () => view, (v) => set(v, false), true)
+  canvas.addEventListener('pointerup', (e) => { if (e.button === 2) caption() })
 
   // Keys when the graph has focus: arrows move the view, + and − zoom, 0 resets.
   canvas.tabIndex = 0

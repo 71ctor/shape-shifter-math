@@ -1,6 +1,7 @@
 // input.ts: the expression box for the Explorer. It shows a label, example chips and an error
 // line, and tells the page about a new function only when the text is valid.
 import { parseFunction, type ParseFunctionResult } from '../engine/expression.ts'
+import { attachSuperscriptTyping, fromSuperscripts, toSuperscripts } from '../lab/superscript.ts'
 
 export type ParsedFunction = Extract<ParseFunctionResult, { ok: true }> & { text: string }
 
@@ -15,7 +16,7 @@ export interface InputDecision {
 export function decideInput(text: string, last: ParsedFunction | null): InputDecision {
   const result = parseFunction(text)
   if (result.ok) {
-    const parsed: ParsedFunction = { ...result, text: text.trim() }
+    const parsed: ParsedFunction = { ...result, text: fromSuperscripts(text.trim()) } // x² is stored as x^2, so everything else reads one form
     return { error: '', emit: parsed, current: parsed }
   }
   return { error: result.message, emit: null, current: last }
@@ -39,13 +40,14 @@ export function createExpressionInput(
     <label class="explorer-label" for="${id}">Function f(x)</label>
     <input id="${id}" class="explorer-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off"
       spellcheck="false" aria-describedby="${id}-error ${id}-help" value="" />
-    <p id="${id}-help" class="explorer-help">Try 3x^2, sin(x), exp(-x^2) or f(x) = x^2. Use x as the variable.</p>
+    <p id="${id}-help" class="explorer-help">Try 3x², sin(x), exp(−x²) or f(x) = x². You can also type x^2. Use x as the variable.</p>
     <p id="${id}-error" class="explorer-error" aria-live="polite"></p>
     <div class="explorer-chips" role="group" aria-label="Example functions"></div>
   `
   const input = root.querySelector<HTMLInputElement>('input')!
   const errorLine = root.querySelector<HTMLElement>('.explorer-error')!
   const chips = root.querySelector<HTMLElement>('.explorer-chips')!
+  attachSuperscriptTyping(input)
   let last: ParsedFunction | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -66,14 +68,14 @@ export function createExpressionInput(
     const chip = document.createElement('button')
     chip.type = 'button'
     chip.className = 'explorer-chip'
-    chip.textContent = example
+    chip.textContent = toSuperscripts(example)
     chip.addEventListener('click', () => set(example))
     chips.append(chip)
   }
 
   function set(text: string): void {
     clearTimeout(timer)
-    input.value = text
+    input.value = toSuperscripts(text)
     run()
   }
   // Escape in the box goes back to the last function that was valid.
