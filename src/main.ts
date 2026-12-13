@@ -330,7 +330,7 @@ function updateCards(): void {
 // Opens a screen from code (used by "Show me" on the Practice page). The hash change draws it.
 function showView(view: View): void {
   if (location.hash.slice(1).split('?')[0] === view) return
-  history.pushState(null, '', `#${view}`) // no hashchange event, so focus stays where the learner is
+  history.replaceState(null, '', `#${view}`) // no hashchange event, so focus stays where the learner is. replaceState keeps Back from filling up (tests/explorer-share.test.ts)
   lastHash = location.hash
   route(false)
 }
