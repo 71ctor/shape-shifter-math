@@ -5,11 +5,12 @@ import { attachViewControls, type GraphColors, type Curve, type Point } from '..
 import { createLayeredGraph } from '../graph-layers.ts'
 import { createExpressionInput, decideInput, type ParsedFunction } from './input.ts'
 import type { ShareState } from './share.ts'
+import { derivationSteps } from '../engine/steps.ts'
 import { keyPoints, describeKeyPoint, KEY_SHORT, type KeyPoint } from '../engine/keypoints.ts'
 import { secondDerivative, explainBend, secondTitle } from './second.ts'
 import { createCompare, compareAt, compareSentence } from './compare.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
-import { drawSpec, readout, viewModel } from './readout.ts'
+import { drawSpec, readout, viewModel, toNotation } from './readout.ts'
 import { CONCEPTS, getConcept } from '../content/index.ts'
 import { DEFAULT_X } from './pointer.ts'
 import type { Level } from '../engine/explain.ts'
@@ -123,6 +124,11 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <option value="notation">Notation</option>
           </select>
           <div id="explorer-explain" class="explorer-explain"></div>
+          <details id="explorer-how" class="explorer-how">
+            <summary>How we got f′</summary>
+            <p id="explorer-how-note" class="explorer-help"></p>
+            <ol id="explorer-how-list" class="explorer-steps"></ol>
+          </details>
           <p id="explorer-live" class="sr-only" role="status" aria-live="polite"></p>
         </section>
         <section class="panel ex-related" aria-labelledby="explorer-related-title">
@@ -207,6 +213,29 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       keysCache = { key, points: pts.map((p) => ({ ...p, text: describeKeyPoint(p) })) }
     }
     return keysCache.points
+  }
+
+  // The rule steps are worked out only for the open panel, and again only when f changes (not when the point moves).
+  let stepsFor = ''
+  function showSteps(s: ReturnType<typeof store.getState>): void {
+    const details = q<HTMLDetailsElement>('#explorer-how')
+    if (!details.open || !s.tree || stepsFor === s.expression) return
+    stepsFor = s.expression
+    const r = derivationSteps(s.tree)
+    const list = q('#explorer-how-list')
+    if (!r.ok) {
+      list.replaceChildren()
+      q('#explorer-how-note').textContent = r.message
+      return
+    }
+    q('#explorer-how-note').textContent = r.truncated ? 'Only the first steps are shown.' : ''
+    list.replaceChildren(...r.steps.map((st) => {
+      const li = document.createElement('li')
+      const title = document.createElement('strong')
+      title.textContent = st.rule
+      li.append(title, ` on ${toNotation(st.applied)}: ${toNotation(st.says)} Result: ${toNotation(st.result)}`)
+      return li
+    }))
   }
 
   function render(): void {
@@ -298,6 +327,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       q('#explorer-s-explain').textContent = bend.lines.join(' ')
       secondCanvas.setAttribute('aria-label', `Graph of the second derivative. ${bend.title}. ${bend.lines.join(' ')}`)
     }
+    showSteps(s)
     const m = viewModel(s, level.value as Level)
     q('#explorer-f-text').textContent = m.functionTitle
     q('#explorer-d-text').textContent = m.derivativeTitle
@@ -387,6 +417,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   level.addEventListener('change', render)
   secantOn.addEventListener('change', render)
   secondOn.addEventListener('change', render)
+  q('#explorer-how').addEventListener('toggle', render)
   keysOn.addEventListener('change', render)
   hBox.addEventListener('input', render)
 

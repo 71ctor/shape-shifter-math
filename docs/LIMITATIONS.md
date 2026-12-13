@@ -116,3 +116,8 @@ Files: `src/explorer/learn.ts` and `src/content/concepts/derivative.ts`.
 * A root of f′ is a maximum or minimum only where f′ changes sign. Where f′ touches 0 without changing sign (x^3 at 0) it is a flat point. A root of f″ is an inflection point only where f″ changes sign (so x^4 at 0 has none).
 * A root where the function touches 0 without crossing is found by a ternary search on |g| and counted when |g| < 1e-9 (relative). A near miss such as x^2 + 0.001 has no root. Two roots closer than one sample column apart (0.025 for a 20 wide view) can be missed or merged. A sign change next to a pole is not a root, and an undefined stretch (sqrt for x < 0) has none.
 * x-intercepts are listed, the y-intercept is not. Not checked: label overlap when points are very close, phone layout.
+
+## How we got f′ (rule steps)
+
+* `derivationSteps` in `src/engine/steps.ts` names the rule used for each part (power, product, quotient, chain, sum, constant multiple, known derivative, exponential, general power). It does not change `derivative`. Each step carries its own pieces put back together, and tests check they equal the exact derivative at 20 points.
+* At most 30 steps are shown (MAX_STEPS). Steps are worked out only when the panel is open and f changes. Steps are not simplified perfectly (for example 3x^(3 − 1) before 3x²). Not checked: screen reader reading of the list, phone layout.
