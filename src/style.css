@@ -1213,3 +1213,27 @@ a.button {
 .explorer-explain-title {
   font-weight: 700;
 }
+
+.explorer-canvas-wrap {
+  position: relative;
+}
+
+/* The point handle sits over the point on f. It is invisible until it has focus. */
+.explorer-handle {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.explorer-handle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#explorer-top,
+#explorer-bottom {
+  cursor: ew-resize;
+}

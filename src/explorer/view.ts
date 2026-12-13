@@ -1,11 +1,13 @@
 // view.ts: the Explorer screen. Two canvases (f on top, f' below), a readout, the
 // expression box and the explanation. All numbers come from the state store; this file
 // only draws and listens. The drawing itself is done by the helpers in ../graph.ts.
-import { drawGraph, attachViewControls, screenToWorld, type GraphColors, type Curve, type Point } from '../graph.ts'
+import { drawGraph, attachViewControls, type GraphColors, type Curve, type Point } from '../graph.ts'
 import { createExpressionInput } from './input.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, describeTop, describeBottom, readout, toNotation } from './readout.ts'
 import { explainSlope, type Level } from '../engine/explain.ts'
+import { pointerToX, nextX, visibleRange } from './pointer.ts'
+import { worldToScreen } from '../graph.ts'
 
 export interface ExplorerColors {
   graph: GraphColors
@@ -22,7 +24,10 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       <div class="explorer-graphs">
         <section class="graph-panel" aria-labelledby="explorer-f-title">
           <p id="explorer-f-title" class="explorer-graph-title">Function <span class="notation" id="explorer-f-text"></span></p>
-          <canvas id="explorer-top" role="img" aria-label="Graph of the function"></canvas>
+          <div class="explorer-canvas-wrap">
+            <canvas id="explorer-top" role="img" aria-label="Graph of the function"></canvas>
+            <div id="explorer-handle" class="explorer-handle" role="slider" tabindex="0" aria-label="Selected point on f. Arrow keys move it, Shift and arrow move it further, Home resets."></div>
+          </div>
         </section>
         <section class="graph-panel" aria-labelledby="explorer-d-title">
           <p id="explorer-d-title" class="explorer-graph-title">Derivative <span class="notation" id="explorer-d-text"></span></p>
@@ -75,8 +80,9 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     render()
     const v = controls.view()
     store.setView({ xMin: v.cx - v.half, xMax: v.cx + v.half, yMin: v.cy - v.half, yMax: v.cy + v.half })
-  }, { pan: true })
+  }, { pan: false })
   bottom.tabIndex = 0
+  const handle = q<HTMLElement>('#explorer-handle')
 
   const expressionInput = createExpressionInput(q('#explorer-input-box'), (fn) => store.setExpression(fn.text), store.getState().expression)
 
@@ -89,6 +95,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     if (spec.top.tangent) topCurves.push({ fn: spec.top.tangent, color: c.tangent, width: 2.5, dashed: true })
     const topPoints: Point[] = spec.top.point ? [{ ...spec.top.point, color: c.tangent, shape: 'circle' }] : []
     drawGraph(top, topCurves, c.graph, topPoints, view)
+    placeHandle(spec.top.point, view)
 
     const bottomCurves: Curve[] = spec.bottom.curve ? [{ fn: spec.bottom.curve, color: c.derivative, width: 2 }] : []
     const bottomPoints: Point[] = spec.bottom.marker ? [{ ...spec.bottom.marker, color: c.derivative, shape: 'square' }] : []
@@ -112,14 +119,50 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
       : ''
   }
 
-  // Click or tap either graph, or type x, to move the point (dragging comes in a later ticket).
-  function pick(canvas: HTMLCanvasElement, event: PointerEvent): void {
-    const box = canvas.getBoundingClientRect()
-    const x = screenToWorld(controls.view(), event.clientX - box.left, 0, box.width, box.height).x
-    store.setSelectedX(Math.round(Math.min(X_LIMIT, Math.max(-X_LIMIT, x)) * 100) / 100)
-  }
+  // Drag with a mouse or a finger on either graph: the pointer's x becomes the selected x.
+  // Pointer capture keeps the drag going when the pointer leaves the canvas.
+  // Only setSelectedX is called, so the derivative is never recomputed while dragging.
   for (const canvas of [top, bottom]) {
-    canvas.addEventListener('click', (event) => pick(canvas, event as unknown as PointerEvent))
+    let dragging = false
+    const move = (event: PointerEvent) => {
+      const box = canvas.getBoundingClientRect()
+      store.setSelectedX(pointerToX(controls.view(), event.clientX - box.left, box.width))
+    }
+    canvas.addEventListener('pointerdown', (event) => {
+      dragging = true
+      canvas.setPointerCapture(event.pointerId)
+      move(event)
+    })
+    canvas.addEventListener('pointermove', (event) => { if (dragging) move(event) })
+    const stop = () => { dragging = false }
+    canvas.addEventListener('pointerup', stop)
+    canvas.addEventListener('pointercancel', stop)
+  }
+
+  // The point handle: a focusable slider sitting on the point. Arrows step, Shift and arrow
+  // take a big step, Home resets.
+  handle.addEventListener('keydown', (event) => {
+    const x = nextX(store.getState().selectedX, event.key, event.shiftKey, controls.view())
+    if (x === null) return
+    event.preventDefault()
+    store.setSelectedX(x)
+  })
+
+  // Puts the handle over the point and gives it a label that reads x and the slope.
+  function placeHandle(point: { x: number; y: number } | null, view: { cx: number; cy: number; half: number }): void {
+    const w = top.clientWidth
+    const h = top.clientHeight
+    if (!point || w === 0 || h === 0) return
+    const p = worldToScreen(view, point.x, point.y, w, h)
+    handle.style.left = `${(Math.min(w, Math.max(0, p.x)) / w) * 100}%`
+    handle.style.top = `${(Math.min(h, Math.max(0, p.y)) / h) * 100}%`
+    const s = store.getState()
+    const r = readout(s)
+    const [lo, hi] = visibleRange(view)
+    handle.setAttribute('aria-valuemin', String(lo))
+    handle.setAttribute('aria-valuemax', String(hi))
+    handle.setAttribute('aria-valuenow', String(s.selectedX))
+    handle.setAttribute('aria-valuetext', `x = ${r.x}, slope ${r.slope}`)
   }
   xBox.addEventListener('input', () => {
     const v = xBox.valueAsNumber
