@@ -1,6 +1,6 @@
 // Tests for the on-screen keypad (src/lab/keypad.ts) and trace (src/lab/trace.ts).
 import { describe, it, expect } from 'vitest'
-import { KEYS, applyKey } from '../../src/lab/keypad.ts'
+import { KEYS, TABS, NUMBERS, OPERATORS, applyKey } from '../../src/lab/keypad.ts'
 import { nearestCurve } from '../../src/lab/trace.ts'
 
 const key = (label: string) => {
@@ -31,6 +31,22 @@ describe('applyKey', () => {
 
   it('gives every key a screen reader label', () => {
     for (const k of KEYS.flat()) expect(k.aria.length, k.label).toBeGreaterThan(0)
+  })
+})
+
+describe('keypad layout', () => {
+  it('has three tabs with a full 3 by 4 left block, and fixed digit and operator blocks', () => {
+    expect(TABS.map((t) => t.id)).toEqual(['main', 'fn', 'abc'])
+    for (const t of TABS) expect(t.keys).toHaveLength(12)
+    expect(NUMBERS).toHaveLength(12)
+    expect(OPERATORS).toHaveLength(8)
+  })
+
+  it('has direct keys for powers, roots, fractions and absolute value', () => {
+    expect(applyKey('', 0, 0, key('x²'))).toEqual({ value: '^2', caret: 2 })
+    expect(applyKey('x', 1, 1, key('xʸ'))).toEqual({ value: 'x^', caret: 2 })
+    expect(applyKey('', 0, 0, key('a⁄b'))).toEqual({ value: '()/()', caret: 1 })
+    expect(applyKey('', 0, 0, key('asin'))).toEqual({ value: 'asin()', caret: 5 })
   })
 })
 
