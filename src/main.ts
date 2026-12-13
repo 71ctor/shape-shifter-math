@@ -33,6 +33,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <nav class="site-nav" aria-label="Main">
       <a href="#explorer">Explore</a>
       <a href="#learn">Learn</a>
+      <a href="#practice">Practice</a>
       <a href="#lab">Graph Lab</a>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" title="Dark mode" aria-pressed="false"></button>
@@ -58,7 +59,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <p class="card-meta"><span class="level">Beginner</span></p>
         <p>Move a, b, c and d to stretch, flip and shift a graph. Includes a match the graph activity.</p>
         <p class="card-score" id="score-transform"></p>
-        <a class="button primary" href="#transform">Open Transform</a>
+        <a class="button primary" href="#transform">Open Transform</a> <a href="#practice">Practice</a>
       </li>
       <li class="card panel">
         <h4>Slope of a curve</h4>
@@ -118,14 +119,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </section>
     <section id="quiz" class="quiz" aria-labelledby="quiz-title"></section>
   </div>
-    <section id="kc-transform" class="kc panel" aria-labelledby="kc-transform-title"></section>
+    <p class="practice-link"><a href="#practice">Test yourself: open Practice</a></p>
   </section>
 
   <section id="view-slope" class="view" aria-labelledby="slope-title" hidden>
     <h2 id="slope-title" class="view-title" tabindex="-1">Slope of a curve <span class="level">Intermediate</span></h2>
     ${MODE_TABS}
     <div class="layout" id="slope-sim"></div>
-    <section id="kc-slope" class="kc panel" aria-labelledby="kc-slope-title"></section>
+    <p class="practice-link"><a href="#practice">Test yourself: open Practice</a></p>
   </section>
   <section id="view-lab" class="view" aria-labelledby="lab-title" hidden>
     <h2 id="lab-title" class="view-title" tabindex="-1">Graph Lab <span class="level">Open sandbox</span></h2>
@@ -145,7 +146,34 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <h2 id="learn-title" class="view-title" tabindex="-1">Learn <span class="level">Step by step</span></h2>
     <div id="learn"></div>
   </section>
+  <section id="view-practice" class="view" aria-labelledby="practice-title" hidden>
+    <h2 id="practice-title" class="view-title" tabindex="-1">Practice <span class="level">Predict, then check</span></h2>
+    <p class="practice-intro">Predict first, then check. Pick a topic. Press "Show me" on a question to see it in the simulation.</p>
+    <h3 class="explorer-h">Transform a function</h3>
+    <section id="kc-transform" class="kc panel" aria-labelledby="kc-transform-title"></section>
+    <h3 class="explorer-h">Slope of a curve</h3>
+    <section id="kc-slope" class="kc panel" aria-labelledby="kc-slope-title"></section>
+  </section>
+  <section id="view-about" class="view about" aria-labelledby="about-title" hidden>
+    <h2 id="about-title" class="view-title" tabindex="-1">About Shape Shifter</h2>
+    <section class="panel about-card">
+      <h3 class="explorer-h">What this is</h3>
+      <p>Shape Shifter helps you see how maths works. You change a number or move a point and the graph moves with you. It is made for anyone who wants to learn maths, and it works best when you can see the idea.</p>
+      <h3 class="explorer-h">How to start</h3>
+      <ol>
+        <li>Open <a href="#explorer">Explore</a> and type a function such as x^2.</li>
+        <li>Drag the point along the curve. Watch the tangent line, the slope and the derivative graph.</li>
+        <li>Read the explanation, then try <a href="#learn">Learn</a> and <a href="#practice">Practice</a>.</li>
+      </ol>
+      <h3 class="explorer-h">Privacy</h3>
+      <p>We do not ask you to sign in and we do not collect personal data. Your scores, saved experiments and theme stay in your own browser. The optional Hint button sends only maths numbers, such as the sliders, to an AI service. It never sends your name or anything you type in free text.</p>
+      <h3 class="explorer-h">Limits</h3>
+      <p>The maths is exact where we can make it exact. When we cannot, the site says so. Known limits are listed in the project notes on GitHub.</p>
+      <p><a href="https://github.com/71ctor/shape-shifter-math">See the code on GitHub</a></p>
+    </section>
+  </section>
   </main>
+  <footer class="site-foot"><a href="#about">About and privacy</a></footer>
 `
 
 const canvas = document.querySelector<HTMLCanvasElement>('#graph')!
@@ -275,10 +303,12 @@ createKnowledgeCheck(document.querySelector('#kc-transform')!, 'transform', (dem
   select.value = demo.f
   sliders.setValues(demo.params) // redraws
   announce()
+  showView('transform') // the simulation lives on its own page
   canvas.scrollIntoView({ block: 'center' })
   return true
 })
 createKnowledgeCheck(document.querySelector('#kc-slope')!, 'slope', (demo) => {
+  showView('slope')
   slope.show(demo.f, demo.x ?? 0)
   document.querySelector('#slope-graph')!.scrollIntoView({ block: 'center' })
   return true
@@ -305,7 +335,7 @@ announce()
 
 // --- Concept library and moving between screens ---
 // The address ends in #library, #transform or #slope, so Back works and links can be shared.
-const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer', 'integration', 'learn'] as const
+const VIEWS = ['library', 'transform', 'slope', 'lab', 'explorer', 'integration', 'learn', 'practice', 'about'] as const
 type View = (typeof VIEWS)[number]
 
 function updateCards(): void {
@@ -314,6 +344,14 @@ function updateCards(): void {
     document.querySelector(`#score-${sim}`)!.textContent =
       answered === 0 ? 'Knowledge check: not started' : `Knowledge check: ${score} of ${CHECK_SET_SIZE} right`
   }
+}
+
+// Opens a screen from code (used by "Show me" on the Practice page). The hash change draws it.
+function showView(view: View): void {
+  if (location.hash.slice(1).split('?')[0] === view) return
+  history.replaceState(null, '', `#${view}`) // no hashchange event, so focus stays where the learner is. replaceState keeps Back from filling up (tests/explorer-share.test.ts)
+  lastHash = location.hash
+  route(false)
 }
 
 function route(moveFocus: boolean): void {
