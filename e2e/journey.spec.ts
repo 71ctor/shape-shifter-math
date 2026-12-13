@@ -82,11 +82,27 @@ test.describe('Pages and layout', () => {
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(theme)
   })
 
-  for (const hash of ['#library', '#explorer', '#learn', '#lab', '#transform', '#slope', '#integration', '#about']) {
+  for (const hash of ['#library', '#explorer', '#learn', '#lab', '#transform', '#slope', '#integration', '#practice', '#about']) {
     test(`no sideways scroll on ${hash}`, async ({ page }) => {
       await page.goto('/' + hash)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow).toBeLessThanOrEqual(1)
     })
   }
+
+  test('every lesson opens with no sideways scroll and no console errors', async ({ page }) => {
+    const errors: string[] = []
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto('/#learn')
+    const select = page.locator('#learn select').first()
+    const values = await select.evaluate((s) => [...(s as HTMLSelectElement).options].map((o) => o.value))
+    expect(values.length).toBeGreaterThanOrEqual(10)
+    for (const v of values) {
+      await select.selectOption(v)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(overflow).toBeLessThanOrEqual(1)
+    }
+    expect(errors).toEqual([])
+  })
 })
