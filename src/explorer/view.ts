@@ -11,6 +11,7 @@ import { DEFAULT_X } from './pointer.ts'
 import type { Level } from '../engine/explain.ts'
 import { createParamControls } from './params.ts'
 import { skipLink } from './skip.ts'
+import { createAnnouncer, describeExplorer } from './announce.ts'
 import { parseFunction } from '../engine/expression.ts'
 import { pointerToX, nextX, visibleRange } from './pointer.ts'
 import { worldToScreen } from '../graph.ts'
@@ -70,7 +71,8 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
             <option value="slope" selected>Slope words</option>
             <option value="notation">Notation</option>
           </select>
-          <div id="explorer-explain" class="explorer-explain" aria-live="polite"></div>
+          <div id="explorer-explain" class="explorer-explain"></div>
+          <p id="explorer-live" class="sr-only" role="status" aria-live="polite"></p>
         </section>
         <section class="panel ex-related" aria-labelledby="explorer-related-title">
           <h3 id="explorer-related-title" class="explorer-h">Related concepts</h3>
@@ -94,6 +96,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
   bottom.tabIndex = 0
   const handle = q<HTMLElement>('#explorer-handle')
   skipLink(root, () => handle)
+  const announcer = createAnnouncer(q('#explorer-live'))
   // Each graph keeps its backdrop and curve in an offscreen layer: moving the point only
   // redraws the tangent, the point and the marker on top of it.
   const topGraph = createLayeredGraph(top)
@@ -151,6 +154,7 @@ export function createExplorer(root: HTMLElement, colors: () => ExplorerColors, 
     top.setAttribute('aria-label', m.topLabel)
     bottom.setAttribute('aria-label', m.bottomLabel)
 
+    announcer.say(describeExplorer(m))
     const r = m.readout
     if (document.activeElement !== xBox) xBox.value = String(s.selectedX)
     q('#explorer-fx').textContent = r.fx

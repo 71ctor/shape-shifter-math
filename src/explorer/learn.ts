@@ -5,6 +5,7 @@ import { STEP_KEYS, type Concept, type StepKey } from '../content/schema.ts'
 import { createExplorerState, type ExplorerStore } from './state.ts'
 import { drawSpec, viewModel } from './readout.ts'
 import { skipLink } from './skip.ts'
+import { describeStep } from './announce.ts'
 import { drawGraph, DEFAULT_VIEW, type GraphColors, type Curve, type Point } from '../graph.ts'
 
 export interface Scene {
@@ -83,12 +84,13 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
   root.innerHTML = `
     <div class="explorer-grid learn">
       <section class="panel ex-input" aria-labelledby="learn-heading">
-        <p id="learn-progress" class="explorer-label" aria-live="polite"></p>
+        <p id="learn-progress" class="explorer-label"></p>
+        <p id="learn-live" class="sr-only" role="status" aria-live="polite"></p>
         <h3 id="learn-heading" tabindex="-1"></h3>
         <div id="learn-body"></div>
         <ul id="learn-extras" class="explorer-related"></ul>
         <form id="learn-practice" class="learn-practice" hidden>
-          <label class="explorer-label" for="learn-answer" id="learn-prompt"></label>
+          <label class="explorer-label" for="learn-answer" id="learn-prompt">Your answer</label>
           <input id="learn-answer" class="value-box" type="text" inputmode="decimal" autocomplete="off" aria-describedby="learn-feedback">
           <button type="submit" class="view-btn">Check my answer</button>
           <p id="learn-feedback" class="explorer-hint" role="status" aria-live="polite"></p>
@@ -121,6 +123,7 @@ export function createLearn(root: HTMLElement, concept: Concept, colors: () => L
     store.setSelectedX(step.scene.x)
     q('#learn-progress').textContent = `Step ${index + 1} of ${steps.length}`
     q('#learn-heading').textContent = step.heading
+    q('#learn-live').textContent = describeStep(index, steps.length, step.heading)
     q('#learn-body').replaceChildren(...step.paragraphs.map((t) => Object.assign(document.createElement('p'), { textContent: t })))
     q('#learn-extras').replaceChildren(...step.extras.map((t) => Object.assign(document.createElement('li'), { textContent: t })))
     const practice = q<HTMLFormElement>('#learn-practice')
